@@ -519,6 +519,48 @@ pub fn validate_response_shape(response: &SignResponse) -> Result<(), ProtocolEr
     Ok(())
 }
 
+/// Verify that a response is bound to a specific request before Phone A
+/// accepts it. Callers MUST still verify `sigB` with [`crate::crypto::verify_sig_b`].
+///
+/// Checks:
+/// * response shape (version, status-dependent fields, attestation shape);
+/// * `response.requestId == request.requestId`;
+/// * for `signed` responses, `result.kind == request.kind`;
+/// * when `derived_address` is supplied, `result.signerAddress` equals it.
+pub fn validate_response_for_request(
+    request: &SignRequest,
+    response: &SignResponse,
+    derived_address: Option<[u8; 20]>,
+) -> Result<(), ProtocolError> {
+    validate_response_shape(response)?;
+    if response.request_id != request.request_id {
+        return Err(invalid_response(
+            "response requestId does not match request",
+        ));
+    }
+    if response.status == Status::Signed {
+        let result = response
+            .result
+            .as_ref()
+            .ok_or_else(|| invalid_response("signed response requires result"))?;
+        if result.kind != request.kind {
+            return Err(invalid_response(
+                "response kind does not match request kind",
+            ));
+        }
+        if let Some(derived) = derived_address {
+            let signer = parse_address(&result.signer_address)
+                .ok_or_else(|| invalid_response("bad signerAddress"))?;
+            if signer != derived {
+                return Err(invalid_response(
+                    "signerAddress does not match the account address",
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
 /// Validate a watch-only descriptor body (signature checked by
 /// [`crate::crypto::verify_watch_only`]): version, wallet id, at least one
 /// valid account, and a non-empty chain list with positive unique chain ids.

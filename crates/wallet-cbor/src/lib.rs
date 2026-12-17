@@ -10,7 +10,7 @@ use std::cmp::Ordering;
 use std::fmt;
 
 /// Maximum encoded size, in bytes, of any single CBOR item (including its header).
-pub const MAX_ITEM_BYTES: usize = 65_536;
+pub const MAX_ITEM_BYTES: usize = 131_072;
 
 /// Maximum container nesting depth. The root item sits at depth 0; each container
 /// element is parsed at `depth + 1`. Depth greater than this limit is rejected.
@@ -63,16 +63,17 @@ fn simple_error() -> Error {
     Error::new("simple values other than false/true/null are not allowed")
 }
 
-/// Canonical map key order: encoded length first, then bytewise lexicographic.
+/// RFC 8949 §4.2.1 core deterministic map key order: bytewise lexicographic
+/// comparison of the deterministically encoded keys.
 fn key_order(a: &[u8], b: &[u8]) -> Ordering {
-    a.len().cmp(&b.len()).then_with(|| a.cmp(b))
+    a.cmp(b)
 }
 
 /// Encode a [`Value`] into deterministic CBOR.
 ///
 /// Rules applied:
 /// - shortest-form integer and length arguments, definite lengths only;
-/// - map keys encoded first, sorted by encoded byte length and then bytewise lexicographically;
+/// - map keys encoded first, sorted bytewise lexicographically (RFC 8949 §4.2.1 core deterministic);
 /// - duplicate map keys are rejected;
 /// - nesting depth greater than [`MAX_DEPTH`] is rejected;
 /// - any single encoded item larger than [`MAX_ITEM_BYTES`] is rejected.
@@ -324,7 +325,9 @@ impl<'a> Reader<'a> {
                     return Err(Error::new("unexpected end of input"));
                 }
                 let count = len as usize;
-                let mut items = Vec::with_capacity(count);
+                // Bound pre-allocation: declared length is attacker-controlled and
+                // may far exceed the number of items that actually decode.
+                let mut items = Vec::with_capacity(count.min(256));
                 for _ in 0..count {
                     items.push(self.read_item(depth + 1)?);
                 }
@@ -337,7 +340,7 @@ impl<'a> Reader<'a> {
                 }
                 let count = len as usize;
                 let input = self.input;
-                let mut pairs = Vec::with_capacity(count);
+                let mut pairs = Vec::with_capacity(count.min(256));
                 let mut prev_key: Option<&'a [u8]> = None;
                 for _ in 0..count {
                     let key_start = self.pos;
@@ -401,12 +404,12 @@ mod tests {
 
     #[test]
     fn constants_match_contract() {
-        assert_eq!(MAX_ITEM_BYTES, 65_536);
+        assert_eq!(MAX_ITEM_BYTES, 131_072);
         assert_eq!(MAX_DEPTH, 32);
     }
 
     #[test]
-    fn canonical_map_key_order_by_encoded_length_then_bytes() {
+    fn canonical_map_key_order_rfc8949_bytewise() {
         let ab = Value::Map(vec![
             (Value::Text("a".to_string()), Value::Unsigned(1)),
             (Value::Text("bb".to_string()), Value::Unsigned(2)),
@@ -429,6 +432,16 @@ mod tests {
         let expected = vec![0xa3, 0x0a, 0x02, 0x18, 0x64, 0x03, 0x61, b'z', 0x01];
         assert_eq!(enc(&mixed), expected);
         roundtrip(mixed);
+
+        // RFC 8949 §4.2.1: bytewise order of encoded keys. 24 -> 0x18 0x18,
+        // false -> 0xf4: 0x18 must come before 0xf4 (length-first would differ).
+        let mixed_types = Value::Map(vec![
+            (Value::Bool(false), Value::Unsigned(1)),
+            (Value::Unsigned(24), Value::Unsigned(2)),
+        ]);
+        assert_eq!(enc(&mixed_types), vec![0xa2, 0x18, 0x18, 0x02, 0xf4, 0x01]);
+        // The previous length-first order must be rejected by the strict decoder.
+        assert!(decode(&[0xa2, 0xf4, 0x01, 0x18, 0x18, 0x02]).is_err());
     }
 
     #[test]
@@ -608,11 +621,10 @@ mod tests {
         ]);
         let key = Value::Array(vec![Value::Unsigned(1), Value::Unsigned(2)]);
 
-        // Pairs are listed in canonical key order: "u", [1, 2], "arr", "neg",
-        // "text", "bytes".
+        // Pairs are listed in RFC 8949 §4.2.1 bytewise key order: "u", "arr",
+        // "neg", "text", "bytes", [1, 2].
         let value = Value::Map(vec![
             (Value::Text("u".to_string()), Value::Unsigned(u64::MAX)),
-            (key, inner),
             (Value::Text("arr".to_string()), arr),
             (Value::Text("neg".to_string()), Value::Negative(i64::MIN)),
             (
@@ -623,6 +635,7 @@ mod tests {
                 Value::Text("bytes".to_string()),
                 Value::Bytes(vec![0x00, 0x01, 0xfe, 0xff]),
             ),
+            (key, inner),
         ]);
         let encoded = enc(&value);
         let decoded = decode(&encoded).expect("decode");
@@ -758,47 +771,49 @@ mod tests {
 
     #[test]
     fn item_size_limit_encode() {
-        let max_bytes = Value::Bytes(vec![0u8; MAX_ITEM_BYTES - 3]);
+        // 131067 payload bytes + 5-byte header (0x5a + u32) = 131072 accepted.
+        let max_bytes = Value::Bytes(vec![0u8; MAX_ITEM_BYTES - 5]);
         let encoded = encode(&max_bytes).expect("boundary bytes accepted");
         assert_eq!(encoded.len(), MAX_ITEM_BYTES);
         assert_eq!(decode(&encoded), Ok(max_bytes));
 
-        assert!(encode(&Value::Bytes(vec![0u8; MAX_ITEM_BYTES - 2])).is_err());
+        assert!(encode(&Value::Bytes(vec![0u8; MAX_ITEM_BYTES - 4])).is_err());
         assert!(encode(&Value::Bytes(vec![0u8; MAX_ITEM_BYTES])).is_err());
         assert!(encode(&Value::Bytes(vec![0u8; MAX_ITEM_BYTES + 1])).is_err());
-        assert!(encode(&Value::Text("x".repeat(MAX_ITEM_BYTES - 2))).is_err());
+        assert!(encode(&Value::Text("x".repeat(MAX_ITEM_BYTES - 4))).is_err());
         assert!(encode(&Value::Text("x".repeat(MAX_ITEM_BYTES))).is_err());
 
         let big_array = Value::Array(vec![Value::Null; MAX_ITEM_BYTES + 1]);
         assert!(encode(&big_array).is_err());
-        let max_array = Value::Array(vec![Value::Null; MAX_ITEM_BYTES - 3]);
+        let max_array = Value::Array(vec![Value::Null; MAX_ITEM_BYTES - 5]);
         assert!(encode(&max_array).is_ok());
     }
 
     #[test]
     fn item_size_limit_decode() {
-        assert!(decode(&[0x5a, 0x00, 0x01, 0x00, 0x01]).is_err());
-        assert!(decode(&[0x7a, 0x00, 0x01, 0x00, 0x01]).is_err());
+        // length 131073 (> MAX_ITEM_BYTES) with 4-byte (0x5a/0x7a) header.
+        assert!(decode(&[0x5a, 0x00, 0x02, 0x00, 0x01]).is_err());
+        assert!(decode(&[0x7a, 0x00, 0x02, 0x00, 0x01]).is_err());
         let oversize_header = [0x5b, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00];
         assert!(decode(&oversize_header).is_err());
 
-        // 65536 nulls + 5-byte header = 65541 encoded bytes: rejected.
-        let mut oversized = vec![0x9a, 0x00, 0x01, 0x00, 0x00];
+        // 131068 nulls + 5-byte header = 131073 encoded bytes: rejected.
+        let mut oversized = vec![0x9a, 0x00, 0x01, 0xff, 0xfc];
         oversized.resize(5 + MAX_ITEM_BYTES, 0xf6);
         assert!(decode(&oversized).is_err());
 
-        // 65533 nulls + 3-byte header = 65536 encoded bytes: accepted.
-        let mut boundary = vec![0x99, 0xff, 0xfd];
+        // 131067 nulls + 5-byte header = 131072 encoded bytes: accepted.
+        let mut boundary = vec![0x9a, 0x00, 0x01, 0xff, 0xfb];
         boundary.resize(MAX_ITEM_BYTES, 0xf6);
         let decoded = decode(&boundary).expect("boundary array accepted");
         match decoded {
-            Value::Array(items) => assert_eq!(items.len(), MAX_ITEM_BYTES - 3),
+            Value::Array(items) => assert_eq!(items.len(), MAX_ITEM_BYTES - 5),
             other => panic!("expected array, got {:?}", other),
         }
 
-        // 65534 nulls + 3-byte header = 65537 encoded bytes: rejected.
-        let mut over_boundary = vec![0x99, 0xff, 0xfe];
-        over_boundary.resize(3 + MAX_ITEM_BYTES - 2, 0xf6);
+        // 131068 nulls + 5-byte header = 131073 encoded bytes: rejected.
+        let mut over_boundary = vec![0x9a, 0x00, 0x01, 0xff, 0xfc];
+        over_boundary.resize(5 + MAX_ITEM_BYTES, 0xf6);
         assert!(decode(&over_boundary).is_err());
     }
 

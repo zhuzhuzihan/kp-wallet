@@ -25,7 +25,7 @@
 - [ ] `Cargo.lock` 已由 lockfile job 产物提交进分支
 - [ ] `cargo fmt --all -- --check` 通过
 - [ ] `cargo clippy --workspace --all-targets --all-features -- -D warnings` 通过
-- [ ] `cargo test --workspace --all-targets` 全部通过（记录测试数量）
+- [ ] `cargo test --workspace --all-targets` 全部通过（当前基线：101 项）
 - [ ] `cargo deny check advisories bans licenses sources` 通过（无未处理 advisory）
 - [ ] `schema` job 通过（4 个 schema 文件均通过 Draft 2020-12 校验）
 - [ ] SBOM 生成策略已确认：`sbom` job 仅在 `push main` / `workflow_dispatch` 运行；合并后确认 artifact `sbom-cyclonedx` 生成成功（PR 阶段不运行）
@@ -53,7 +53,7 @@
 ## 5. 协议核验（wallet-protocol + wallet-cbor）
 
 - [ ] 确定性 CBOR：最短整数/长度、map key 按「编码长度→字节序」排序、拒绝重复 key/不定长/标签/浮点/尾随/非最短
-- [ ] 请求上限 64 KiB、响应上限 128 KiB；未知字段拒绝
+- [ ] 请求上限 64 KiB、响应上限 128 KiB（单项上限 128 KiB，80 KiB `signedTx` 往返有测试）；未知字段拒绝
 - [ ] `sigA` 预哈希签名决策已记录：签名对象为 `SHA-256("kp-wallet/request/v1" || CBOR(req\\sigA))` 的 32 字节摘要，ECDSA P-256 直接签摘要（不二次哈希）
 - [ ] `sigB` 域分离字符串为 `kp-wallet/response/v1`；签名格式 `p256:<base64url-no-pad>`，64 字节 `r||s`，low-S 强制
 - [ ] 高-S 签名、错误前缀、错误长度、尾随字节全部拒绝

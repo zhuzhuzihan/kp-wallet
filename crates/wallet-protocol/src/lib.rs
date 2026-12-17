@@ -49,9 +49,10 @@ pub use types::{
 pub use validate::{
     check_account_binding, check_chain, check_expiry, check_lifetime_shape, check_viewer_summary,
     is_derivation_path, is_hex_address, is_lower_hex_32, parse_address, validate_basic,
-    validate_payload_and_source, validate_request, validate_response_shape, validate_structure,
-    validate_structure_with_max_validity, validate_watch_only_shape, ReplayCache, ValidationParams,
-    DEFAULT_CLOCK_SKEW_SECS, DEFAULT_MAX_VALIDITY_SECS, MAX_REQUEST_ID_LEN, MIN_REQUEST_ID_LEN,
+    validate_payload_and_source, validate_request, validate_response_for_request,
+    validate_response_shape, validate_structure, validate_structure_with_max_validity,
+    validate_watch_only_shape, ReplayCache, ValidationParams, DEFAULT_CLOCK_SKEW_SECS,
+    DEFAULT_MAX_VALIDITY_SECS, MAX_REQUEST_ID_LEN, MIN_REQUEST_ID_LEN,
     REPLAY_RETENTION_MARGIN_SECS,
 };
 

@@ -49,7 +49,7 @@
 
 ## D8. CBOR 解码严格性
 
-`wallet-cbor` 解码要求 map key 已按 RFC 8949 core deterministic 规则排序；非规范顺序、重复 key、不定长、tag、float、非最短编码、尾随数据、越界深度（>32）、单项 >64 KiB 全部拒绝。编码器对输入 map 按「编码后 key 长度→字节序」排序。
+`wallet-cbor` 解码要求 map key 已按 RFC 8949 §4.2.1 core deterministic 规则（确定性编码的**字节序**）排序；非规范顺序、重复 key、不定长、tag、float、非最短编码、尾随数据、越界深度（>32）、单项 >128 KiB 全部拒绝。编码器对输入 map 按编码后 key 的字节序排序（text key 场景下与 length-first 等价）。单项上限 128 KiB 与协议最大响应一致；请求/watch-only/信封仍由各入口在解码前限制为 64 KiB。解码器对数组/映射的初始容量预分配上限 256，避免声明长度放大内存。
 
 ## D9. 下一增量必须补齐的绑定
 
@@ -59,3 +59,13 @@
 ## D10. 依赖安全修订（2026-12-18）
 
 初始解析的 `p256 0.13.2` 经 `elliptic-curve 0.13.8` 拉入 `crypto-bigint 0.5.5`，触发 `RUSTSEC-2026-0387`（常数时间操作存在时序可变性）。已将 `wallet-protocol` 升级为 `p256 = "0.14"`，锁定 `p256 0.14.0` / `ecdsa 0.17.1` / `elliptic-curve 0.14.3` / `crypto-bigint 0.7.12`；API 适配仅为 `VerifyingKey::to_encoded_point` → `to_sec1_point`，测试向量与签名结果不变。`cargo-deny check advisories bans licenses sources` 本地通过。
+
+## D11. 复核后修订（2026-12-18）
+
+针对独立复核 NB-1/NB-2/NB-3/NB-4/NB-5 的处理：
+
+- **NB-1**：`wallet-cbor::MAX_ITEM_BYTES` 提升至 128 KiB（131072），使 128 KiB 响应上限可达；请求（64 KiB）、watch-only（64 KiB）、信封 JSON（64 KiB）仍由协议/信封入口先做总长检查。新增 80 KiB `signedTx` 响应往返测试与 >128 KiB 拒绝测试。
+- **NB-2**：CBOR map key 排序改为 RFC 8949 §4.2.1 纯字节序；新增混合类型 key 向量（24 编码 `0x1818` 先于 false 编码 `0xf4`）；text-key 场景下 AAD/协议向量不变。
+- **NB-3**：CBOR 数组/映射按声明长度预分配上限 256，其余按需增长。
+- **NB-4**：`rust-version` 统一提升至 1.87（p256 0.14 / ecdsa 0.17 / elliptic-curve 0.14 的 MSRV）。
+- **NB-5**：新增 `validate_response_for_request(request, response, derived_address)`，绑定 `requestId`、`result.kind`、`signerAddress`；调用方仍必须调用 `verify_sig_b`。导出并补测试。

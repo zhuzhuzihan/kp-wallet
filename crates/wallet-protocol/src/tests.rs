@@ -1309,3 +1309,106 @@ fn error_display_and_mapping() {
     let err: &dyn std::error::Error = &ProtocolError::Invalid("x".to_string());
     assert!(!err.to_string().is_empty());
 }
+
+#[test]
+fn response_binding_to_request() {
+    let request = signed_tx_request();
+    let mut response = SignResponse {
+        v: 1,
+        request_id: request.request_id.clone(),
+        status: Status::Signed,
+        result: Some(ResultPayload {
+            kind: Kind::Transaction,
+            signer_address: ADDRESS.to_string(),
+            signed_tx: Some("0x02f8".to_string()),
+            tx_hash: Some("0xabc".to_string()),
+            signature: None,
+        }),
+        reason_code: None,
+        reason: None,
+        yubikey_attestation: None,
+        sig_b: String::new(),
+    };
+    sign_response(&mut response, &signer_key()).unwrap();
+    let derived = parse_address(ADDRESS).unwrap();
+    validate_response_for_request(&request, &response, Some(derived)).unwrap();
+    verify_sig_b(&response, signer_key().verifying_key()).unwrap();
+
+    let mut bad = response.clone();
+    bad.request_id = "00000000-0000-4000-8000-000000000000".to_string();
+    assert!(validate_response_for_request(&request, &bad, Some(derived)).is_err());
+
+    let mut bad = response.clone();
+    bad.result.as_mut().unwrap().kind = Kind::Message;
+    assert!(validate_response_for_request(&request, &bad, Some(derived)).is_err());
+
+    let mut other_derived = derived;
+    other_derived[0] ^= 0x01;
+    assert!(validate_response_for_request(&request, &response, Some(other_derived)).is_err());
+
+    let rejected = build_rejected_response(
+        &request.request_id,
+        ReasonCode::UserRejected,
+        "no",
+        &signer_key(),
+    )
+    .unwrap();
+    validate_response_for_request(&request, &rejected, Some(derived)).unwrap();
+    let mut bad_rejected = rejected;
+    bad_rejected.request_id = "x".repeat(32);
+    assert!(validate_response_for_request(&request, &bad_rejected, Some(derived)).is_err());
+}
+
+#[test]
+fn response_supports_128kib_wire_limit() {
+    let request = signed_tx_request();
+    let big = format!("0x{}", "ab".repeat(40_000)); // ~80 KiB text
+    assert!(big.len() > 65_536);
+    let mut response = SignResponse {
+        v: 1,
+        request_id: request.request_id,
+        status: Status::Signed,
+        result: Some(ResultPayload {
+            kind: Kind::Transaction,
+            signer_address: ADDRESS.to_string(),
+            signed_tx: Some(big.clone()),
+            tx_hash: Some("0xabc".to_string()),
+            signature: None,
+        }),
+        reason_code: None,
+        reason: None,
+        yubikey_attestation: None,
+        sig_b: String::new(),
+    };
+    sign_response(&mut response, &signer_key()).unwrap();
+    let bytes = response.to_cbor().unwrap();
+    assert!(bytes.len() > 65_536 && bytes.len() <= MAX_RESPONSE_CBOR);
+    let decoded = SignResponse::from_cbor(&bytes).unwrap();
+    assert_eq!(
+        decoded.result.as_ref().unwrap().signed_tx.as_deref(),
+        Some(big.as_str())
+    );
+    verify_sig_b(&decoded, signer_key().verifying_key()).unwrap();
+
+    let too_big = format!("0x{}", "cd".repeat(70_000)); // >128 KiB
+    let oversized = SignResponse {
+        v: 1,
+        request_id: "7f3a9c2e-3b1d-4f6a-9c2e-1a2b3c4d5e6f".to_string(),
+        status: Status::Signed,
+        result: Some(ResultPayload {
+            kind: Kind::Transaction,
+            signer_address: ADDRESS.to_string(),
+            signed_tx: Some(too_big),
+            tx_hash: Some("0xabc".to_string()),
+            signature: None,
+        }),
+        reason_code: None,
+        reason: None,
+        yubikey_attestation: None,
+        sig_b: "p256:placeholder".to_string(),
+    };
+    assert!(matches!(
+        oversized.to_cbor(),
+        Err(ProtocolError::TooLarge { .. }) | Err(ProtocolError::Cbor(_))
+    ));
+}
