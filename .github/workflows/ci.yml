@@ -31,7 +31,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: "Install Rust toolchain (rust-toolchain.toml: stable + rustfmt + clippy)"
@@ -48,7 +48,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: "Install Rust toolchain (rust-toolchain.toml: stable + rustfmt + clippy)"
@@ -68,7 +68,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: "Install Rust toolchain (rust-toolchain.toml: stable + rustfmt + clippy)"
@@ -87,10 +87,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Install jsonschema (pinned)
@@ -102,7 +102,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: "Install Rust toolchain (rust-toolchain.toml: stable + rustfmt + clippy)"
@@ -129,7 +129,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: "Install Rust toolchain (rust-toolchain.toml: stable + rustfmt + clippy)"
@@ -149,7 +149,7 @@ jobs:
           fi
       - name: Upload Cargo.lock artifact (bootstrap handoff)
         if: ${{ always() && hashFiles('Cargo.lock') != '' }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: cargo-lock
           path: Cargo.lock
@@ -182,7 +182,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: "Install Rust toolchain (rust-toolchain.toml: stable + rustfmt + clippy)"
@@ -204,7 +204,7 @@ jobs:
       - name: Generate CycloneDX SBOM (JSON, spec 1.5)
         run: cargo cyclonedx --format json --spec-version 1.5 --all-features --target all --override-filename kp-wallet-sbom
       - name: Upload SBOM artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: sbom-cyclonedx
           path: "**/kp-wallet-sbom.json"
