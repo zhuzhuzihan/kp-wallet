@@ -186,7 +186,7 @@ pub fn signing_key_from_seed(seed: &[u8]) -> Result<SigningKey, ProtocolError> {
 /// Encode a verifying key as `p256:<base64url-no-pad>` over the 33-byte
 /// compressed SEC1 point.
 pub fn encode_verifying_key(key: &VerifyingKey) -> String {
-    let point = key.to_encoded_point(true);
+    let point = key.to_sec1_point(true);
     format!("{P256_PREFIX}{}", URL_SAFE_NO_PAD.encode(point.as_bytes()))
 }
 

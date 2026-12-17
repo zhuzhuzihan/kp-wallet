@@ -55,3 +55,7 @@
 
 - `account.index` 与 `account.path` 的对应关系在协议层未校验（schema 未定义映射）；下一增量 BIP32 派生层必须按 `index` 与 `path` 同时核对派生结果并绑定 `account.address`，否则不得进入签名阶段。
 - 交易解码 / ERC-20 / EIP-712 / viewerSummary 的真实对照尚未实现；当前仅提供 `DecodedTxSummary` 对照钩子。
+
+## D10. 依赖安全修订（2026-12-18）
+
+初始解析的 `p256 0.13.2` 经 `elliptic-curve 0.13.8` 拉入 `crypto-bigint 0.5.5`，触发 `RUSTSEC-2026-0387`（常数时间操作存在时序可变性）。已将 `wallet-protocol` 升级为 `p256 = "0.14"`，锁定 `p256 0.14.0` / `ecdsa 0.17.1` / `elliptic-curve 0.14.3` / `crypto-bigint 0.7.12`；API 适配仅为 `VerifyingKey::to_encoded_point` → `to_sec1_point`，测试向量与签名结果不变。`cargo-deny check advisories bans licenses sources` 本地通过。

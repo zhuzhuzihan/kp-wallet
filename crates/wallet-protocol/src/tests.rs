@@ -257,7 +257,7 @@ fn verifying_key_text_roundtrip_and_rejections() {
         decode_verifying_key("p256:AAAA"),
         Err(ProtocolError::Signature(SignatureError::WrongLength))
     ));
-    let uncompressed = vk.to_encoded_point(false);
+    let uncompressed = vk.to_sec1_point(false);
     let text = format!("p256:{}", {
         use base64::Engine as _;
         base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(uncompressed.as_bytes())
