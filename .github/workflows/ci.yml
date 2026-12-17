@@ -1,0 +1,213 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Least privilege: every job only reads the repository. No job needs a write
+# token and no job references repository secrets (PRs from forks get a
+# read-only token and no secrets). See docs/ci.md.
+permissions:
+  contents: read
+
+# One run per ref; a new push cancels the previous in-flight run for that ref.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  RUST_BACKTRACE: "1"
+
+jobs:
+  # Job id == required check name. Do not add `name:` overrides: branch
+  # protection matches the check names fmt / clippy / test / schema /
+  # supply-chain / lockfile / sbom.
+  fmt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: "Install Rust toolchain (rust-toolchain.toml: stable + rustfmt + clippy)"
+        run: |
+          rustup toolchain install stable --profile minimal --component rustfmt --component clippy
+          rustup default stable
+          rustup show active-toolchain
+          cargo --version
+          rustfmt --version
+      - name: cargo fmt
+        run: cargo fmt --all -- --check
+
+  clippy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: "Install Rust toolchain (rust-toolchain.toml: stable + rustfmt + clippy)"
+        run: |
+          rustup toolchain install stable --profile minimal --component rustfmt --component clippy
+          rustup default stable
+          rustup show active-toolchain
+          cargo --version
+          cargo clippy --version
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: clippy
+      - name: cargo clippy
+        run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: "Install Rust toolchain (rust-toolchain.toml: stable + rustfmt + clippy)"
+        run: |
+          rustup toolchain install stable --profile minimal --component rustfmt --component clippy
+          rustup default stable
+          rustup show active-toolchain
+          cargo --version
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: test
+      - name: cargo test
+        run: cargo test --workspace --all-targets
+
+  schema:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install jsonschema (pinned)
+        run: python -m pip install --disable-pip-version-check "jsonschema==4.23.0"
+      - name: Validate JSON Schemas and vector fixtures
+        run: python scripts/ci/validate_schemas.py
+
+  supply-chain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: "Install Rust toolchain (rust-toolchain.toml: stable + rustfmt + clippy)"
+        run: |
+          rustup toolchain install stable --profile minimal --component rustfmt --component clippy
+          rustup default stable
+          rustup show active-toolchain
+          cargo --version
+      - name: Ensure Cargo.lock exists for dependency resolution
+        run: |
+          if [ ! -f Cargo.lock ]; then
+            cargo generate-lockfile
+          fi
+      - name: cargo-deny (advisories, bans, licenses, sources)
+        uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check
+          arguments: --all-features
+          command-arguments: advisories bans licenses sources
+          manifest-path: ./Cargo.toml
+          log-level: warn
+
+  lockfile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: "Install Rust toolchain (rust-toolchain.toml: stable + rustfmt + clippy)"
+        run: |
+          rustup toolchain install stable --profile minimal --component rustfmt --component clippy
+          rustup default stable
+          rustup show active-toolchain
+          cargo --version
+      - name: Generate Cargo.lock
+        run: |
+          if git ls-files --error-unmatch Cargo.lock >/dev/null 2>&1; then
+            echo "Cargo.lock is tracked: verifying it matches Cargo.toml with --locked (no version drift)."
+            cargo generate-lockfile --locked
+          else
+            echo "Cargo.lock is not tracked: generating bootstrap lockfile."
+            cargo generate-lockfile
+          fi
+      - name: Upload Cargo.lock artifact (bootstrap handoff)
+        if: ${{ always() && hashFiles('Cargo.lock') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: cargo-lock
+          path: Cargo.lock
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+      - name: Verify Cargo.lock is tracked and reproducible
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -f Cargo.lock ]; then
+            echo "::error::Cargo.lock was not generated; cargo generate-lockfile failed."
+            exit 1
+          fi
+          if ! git ls-files --error-unmatch Cargo.lock >/dev/null 2>&1; then
+            echo "::error::Cargo.lock is not committed. Download artifact 'cargo-lock' from this workflow run, commit Cargo.lock, push, and re-run. See docs/ci.md."
+            exit 1
+          fi
+          if ! git diff --quiet -- Cargo.lock; then
+            echo "::error::Cargo.lock is stale: cargo generate-lockfile changed it. Commit the regenerated Cargo.lock."
+            git --no-pager diff --stat -- Cargo.lock
+            exit 1
+          fi
+          echo "Cargo.lock is committed and matches a fresh resolution."
+
+  sbom:
+    # SBOM generation is slow and only meaningful for main-branch builds (or
+    # an explicit manual dispatch). It is intentionally NOT a PR required check.
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: "Install Rust toolchain (rust-toolchain.toml: stable + rustfmt + clippy)"
+        run: |
+          rustup toolchain install stable --profile minimal --component rustfmt --component clippy
+          rustup default stable
+          rustup show active-toolchain
+          cargo --version
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: sbom
+      - name: Ensure Cargo.lock exists
+        run: |
+          if [ ! -f Cargo.lock ]; then
+            cargo generate-lockfile
+          fi
+      - name: Install cargo-cyclonedx (pinned)
+        run: cargo install cargo-cyclonedx --version 0.5.10 --locked
+      - name: Generate CycloneDX SBOM (JSON, spec 1.5)
+        run: cargo cyclonedx --format json --spec-version 1.5 --all-features --target all --override-filename kp-wallet-sbom
+      - name: Upload SBOM artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom-cyclonedx
+          path: "**/kp-wallet-sbom.json"
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 90

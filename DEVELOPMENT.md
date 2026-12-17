@@ -3,7 +3,7 @@
 - 项目：`wallet`（主 App + 签名端）
 - 版本：0.1
 - 日期：2026-12-17
-- 状态：设计基线完成，进入 Phase 0 准备
+- 状态：设计基线完成；Phase 0 · Increment 1 已实现（PR #2），等待人工核验
 - 总索引：[README.md](README.md)
 
 ---

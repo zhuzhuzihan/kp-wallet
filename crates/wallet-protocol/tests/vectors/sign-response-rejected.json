@@ -1,0 +1,9 @@
+{
+  "reason": "user rejected",
+  "reasonCode": "USER_REJECTED",
+  "requestId": "7f3a9c2e-3b1d-4f6a-9c2e-1a2b3c4d5e6f",
+  "schema": "protocol/sign-response.schema.json",
+  "sigB": "p256:meuIkyNIT4XpLvcFvMOvIpmFt_hzOm7PkXFZvMtoLkY8eu-4Yl1shAizBV3nZ0V_zbz_rIryjzmNrr9XqAZu1Q",
+  "status": "rejected",
+  "v": 1
+}

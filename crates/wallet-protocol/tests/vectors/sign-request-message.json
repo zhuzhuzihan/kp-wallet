@@ -1,0 +1,24 @@
+{
+  "account": {
+    "address": "0x1111111111111111111111111111111111111111",
+    "index": 0,
+    "path": "m/44'/60'/0'/0/0"
+  },
+  "chainId": 1,
+  "createdAt": 1730000000,
+  "expiresAt": 1730000300,
+  "kind": "message",
+  "message": "Sign in to Example DEX ...",
+  "messageFormat": "utf8",
+  "requestId": "9a0e1b2c-3d4e-4f50-8a6b-7c8d9e0f1a2b",
+  "schema": "protocol/sign-request.schema.json",
+  "sigA": "p256:YA9XNR6z5NDUgrwdyWDXjk0WUdmLoQxLyFdWckz9ksU0iNgfDHcurdm04pX1q9J6IBE6hIcznYSD-JCfLx5wIA",
+  "source": {
+    "method": "personal_sign",
+    "name": "Example DEX",
+    "origin": "https://example.exchange",
+    "type": "dapp"
+  },
+  "v": 1,
+  "walletId": "a3f1c0de9b7e4d2a8f6c1e0b3d5a7c9e"
+}

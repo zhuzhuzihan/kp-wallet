@@ -1,0 +1,61 @@
+{
+  "argon2id": [
+    {
+      "name": "reduced-m8192-t3-p1",
+      "pin": "correct horse battery staple",
+      "salt_hex": "000102030405060708090a0b0c0d0e0f",
+      "m": 8192,
+      "t": 3,
+      "p": 1,
+      "output_hex": "947312f62e4ac86f63c9b622f147b0061846739f53dd00f2d2236cd03db413ac"
+    },
+    {
+      "name": "utf8-pin",
+      "pin": "口令-12345678",
+      "salt_hex": "000102030405060708090a0b0c0d0e0f",
+      "m": 8192,
+      "t": 3,
+      "p": 1,
+      "output_hex": "29945646bf9cbe438cdb1f4dfedf9c97a53b95093a649dc0a8a55e8fb688d44f"
+    }
+  ],
+  "hkdf_sha256": [
+    {
+      "name": "rfc5869-test-case-1",
+      "ikm_hex": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
+      "salt_hex": "000102030405060708090a0b0c",
+      "info_hex": "f0f1f2f3f4f5f6f7f8f9",
+      "length": 42,
+      "okm_hex": "3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865"
+    }
+  ],
+  "kek": [
+    {
+      "name": "tee+pin",
+      "mode": "tee+pin",
+      "k_tee_hex": "1111111111111111111111111111111111111111111111111111111111111111",
+      "k_hw_hex": null,
+      "k_pin_hex": "3333333333333333333333333333333333333333333333333333333333333333",
+      "salt_kek_hex": "000102030405060708090a0b0c0d0e0f",
+      "kek_hex": "fd571cd4e4f09124c5bf2e6957d34f5c41528992513f0654d56a51c7db90e6fe"
+    },
+    {
+      "name": "yubikey+pin",
+      "mode": "yubikey+pin",
+      "k_tee_hex": null,
+      "k_hw_hex": "2222222222222222222222222222222222222222222222222222222222222222",
+      "k_pin_hex": "3333333333333333333333333333333333333333333333333333333333333333",
+      "salt_kek_hex": "000102030405060708090a0b0c0d0e0f",
+      "kek_hex": "96cdb51cffeacdc511107b6050910930e52cd1fb2b12f95bd93285874dda7549"
+    },
+    {
+      "name": "tee+yubikey+pin",
+      "mode": "tee+yubikey+pin",
+      "k_tee_hex": "1111111111111111111111111111111111111111111111111111111111111111",
+      "k_hw_hex": "2222222222222222222222222222222222222222222222222222222222222222",
+      "k_pin_hex": "3333333333333333333333333333333333333333333333333333333333333333",
+      "salt_kek_hex": "000102030405060708090a0b0c0d0e0f",
+      "kek_hex": "6b76e4912b5fcb954a52fca914e733a2d3cf544e47411e7b0201141bc6726eb9"
+    }
+  ]
+}

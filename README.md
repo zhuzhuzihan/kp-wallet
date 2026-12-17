@@ -56,6 +56,7 @@ Phone A（在线）                         Phone B（离线）
 ## 状态
 
 - 版本：0.1（设计基线）
-- 日期：2026-12-17
-- 文档已整理；尚未进入代码实现
-- 下一步：按 [DEVELOPMENT.md](DEVELOPMENT.md) 的 Phase 0 / Phase 1 启动
+- 日期：2026-12-18
+- 文档已整理；Phase 0 · Increment 1（`wallet-cbor` / `wallet-core` / `wallet-protocol` / GitHub Actions CI）已实现并提交 PR #2
+- 人工核验清单：[docs/verification/phase-0-increment-1.md](docs/verification/phase-0-increment-1.md)；当前等待人工核验后合并
+- 下一步：合并 Increment 1 后启动 Increment 2（BIP39/BIP32 + secp256k1 + EIP-155/1559/712）

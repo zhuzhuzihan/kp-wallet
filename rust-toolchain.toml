@@ -1,0 +1,6 @@
+# Rust toolchain for local development and GitHub Actions.
+# CI installs this channel explicitly (see .github/workflows/ci.yml).
+[toolchain]
+channel = "stable"
+profile = "minimal"
+components = ["rustfmt", "clippy"]
