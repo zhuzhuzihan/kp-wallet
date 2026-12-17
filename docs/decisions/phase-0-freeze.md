@@ -69,3 +69,47 @@
 - **NB-3**：CBOR 数组/映射按声明长度预分配上限 256，其余按需增长。
 - **NB-4**：`rust-version` 统一提升至 1.87（p256 0.14 / ecdsa 0.17 / elliptic-curve 0.14 的 MSRV）。
 - **NB-5**：新增 `validate_response_for_request(request, response, derived_address)`，绑定 `requestId`、`result.kind`、`signerAddress`；调用方仍必须调用 `verify_sig_b`。导出并补测试。
+
+---
+
+# Phase 0 · Increment 2 冻结决议（BIP39/BIP32 / 地址 / RLP / EIP-155 & EIP-1559）
+
+## D12. 助记词策略
+
+- 钱包创建/恢复严格要求 24 词（256 bit 熵），使用 `mnemonic::validate_mnemonic` 与 `mnemonic_to_seed_24`。
+- `mnemonic::mnemonic_to_seed` 是 BIP39 标准 helper（接受 12/15/18/21/24 词 + 校验和），仅用于官方向量与测试（例：Hardhat 12 词地址向量）；signer 生产路径不得调用它。
+- BIP39 使用 `bip39 2.2.2`（NFKD 规范化、PBKDF2-HMAC-SHA512 2048 轮、salt `"mnemonic" + passphrase`）；助记词/seed 用 `Zeroizing`，不写日志。
+
+## D13. BIP32 派生
+
+- 主密钥：HMAC-SHA512(key=`"Bitcoin seed"`, data=seed 16..=64B)；`IL` 必须是合法非零 secp256k1 标量，`IR` 为链码。
+- 子派生：硬化 `0x00||k||ser32(index|0x80000000)`；普通 `compressed_pubkey||ser32(index)`；拒绝 `IL >= n`、子密钥为 0、depth 溢出、index ≥ 2^31。
+- 路径严格解析：仅 `m` / `m/...`；拒绝空段、前导零、负号、大写 `M`、重复 `'`、越界索引。
+- 以太坊账户路径固定 `m/44'/60'/0'/0/{index}`（`derive_eth_account`）。
+- `ExtendedPrivateKey` 的 secret/chain_code 实现 `ZeroizeOnDrop`，`Debug` 脱敏。
+
+## D14. EVM 地址与 EIP-55
+
+- 地址 = `keccak256(uncompressed_pubkey[1..65])[12..32]`（65 字节 `0x04||X||Y`）。
+- 压缩公钥经 `k256::PublicKey::from_sec1_bytes` 解压后计算。
+- EIP-55：对 40 位小写 hex 做 keccak256，hash nibble ≥ 8 的字母大写；`parse_address` 对混合大小写强制校验和，全小写/全大写接受，仅接受小写 `0x` 前缀。
+
+## D15. RLP / EIP-155 / EIP-1559
+
+- RLP 编码器：单字节 <0x80 原样；短/长字符串与列表；整数最短大端，0 编码为空串；不保留前导零。
+- EIP-155（chain_id ≥ 1）：签名摘要 `keccak(rlp([nonce, gasPrice, gasLimit, to, value, data, chainId, 0, 0]))`；`v = 2*chainId + 35 + yParity`；signed raw 为 `rlp([nonce, gasPrice, gasLimit, to, value, data, v, r, s])`；`chain_id == 0` 拒绝。
+- EIP-1559（type 2）：`0x02 || rlp([chainId, nonce, maxPriorityFeePerGas, maxFeePerGas, gasLimit, to, value, data, accessList, yParity, r, s])`；签名摘要 `keccak(0x02 || rlp([...前 9 项...]))`；`maxFeePerGas >= maxPriorityFeePerGas`，`chainId >= 1`。
+- accessList 项为 `[address(20B), [storageKey(32B)...]]`；空列表编码为 `0xc0`。
+- `to = None` 表示合约创建，RLP 编码为空串。
+- 签名：k256 0.14 / ecdsa 0.17 确定性 RFC6979，low-S 强制；只接受 yParity 0/1；r/s 非零且在曲线阶内。
+- `txHash = keccak256(raw signed bytes)`（含 type byte）。
+- `recover_signer(digest, y_parity, r, s)` 拒绝高-S、yParity>1、零 r/s、越界标量，返回地址。
+
+## D16. 依赖
+
+- `wallet-chain` 新增依赖：`bip39 2.2.2`、`k256 0.14.0`（ecdsa 0.17.1 / elliptic-curve 0.14.3 / crypto-bigint 0.7.12，与 Increment 1 的 p256 0.14 同族）、`sha3 0.10.9`、`hmac 0.12`、`sha2 0.10`、`getrandom 0.2`、`zeroize 1`、`hex 0.4`。
+- `cargo-deny` 本地通过（advisories/bans/licenses/sources ok）。
+
+## D17. 下一增量义务
+
+- EIP-712 typed data 哈希与签名；交易解码 / ERC-20 / viewerSummary 实对照；签名端 signer 必须使用 `mnemonic_to_seed_24` 与 `derive_eth_account` 并强制绑定 `account.index`↔`path`↔`address`；Phone A 必须调用 `validate_response_for_request` + `verify_sig_b` + 恢复签名地址核对。

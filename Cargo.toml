@@ -4,6 +4,7 @@ members = [
     "crates/wallet-cbor",
     "crates/wallet-core",
     "crates/wallet-protocol",
+    "crates/wallet-chain",
 ]
 
 [workspace.package]
