@@ -1,0 +1,22 @@
+{
+  "description": "Signed response carrying an unknown top-level field; serde deny_unknown_fields and strict CBOR decoding must reject it.",
+  "expected": "decode_error",
+  "response": {
+    "extraField": true,
+    "requestId": "7f3a9c2e-3b1d-4f6a-9c2e-1a2b3c4d5e6f",
+    "result": {
+      "kind": "transaction",
+      "signedTx": "0x02f8b301018477359400850ba43b7400825208942222222222222222222222222222222222222222880de0b6b3a764000080c0",
+      "signerAddress": "0x1111111111111111111111111111111111111111",
+      "txHash": "0x6f3a9c2e3b1d4f6a9c2e1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d"
+    },
+    "sigB": "p256:8npPYSFDIXllpyRwZk7wt4aqmIZ3X5rJ0W2zcOBMQINrH4gk4C-c2oi2KcjZgah7lUHUWGWn8l3ftNuYDAoiag",
+    "status": "signed",
+    "v": 1,
+    "yubikeyAttestation": {
+      "digest": "U29tZSBkaWdlc3Q=",
+      "signature": "U29tZSBzaWduYXR1cmU=",
+      "type": "piv-9c-p256"
+    }
+  }
+}

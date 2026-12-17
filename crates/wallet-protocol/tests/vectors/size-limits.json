@@ -1,0 +1,10 @@
+{
+  "description": "Wire size limits in bytes. A buffer of the listed size must be rejected as TooLarge before CBOR parsing.",
+  "expected": "TOO_LARGE",
+  "requestMax": 65536,
+  "requestOverSize": 65537,
+  "responseMax": 131072,
+  "responseOverSize": 131073,
+  "watchOnlyMax": 65536,
+  "watchOnlyOverSize": 65537
+}

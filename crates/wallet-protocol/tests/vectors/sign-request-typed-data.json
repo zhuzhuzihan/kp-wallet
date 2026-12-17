@@ -1,0 +1,34 @@
+{
+  "account": {
+    "address": "0x1111111111111111111111111111111111111111",
+    "index": 0,
+    "path": "m/44'/60'/0'/0/0"
+  },
+  "chainId": 1,
+  "createdAt": 1730000000,
+  "expiresAt": 1730000300,
+  "kind": "typedData",
+  "requestId": "1b2c3d4e-5f60-4a71-8b92-a3b4c5d6e7f8",
+  "schema": "protocol/sign-request.schema.json",
+  "sigA": "p256:qTK9INy2tgsLxOnZlurIUPVdwMdbiFL1VaALeFGUQkZYLM8-NXtsdKBKsAyArgAphr4ZtLHUKGwFyV1kyvAe7A",
+  "source": {
+    "method": "eth_signTypedData_v4",
+    "name": "Safe Example",
+    "origin": "https://safe.example",
+    "type": "dapp"
+  },
+  "typedData": {
+    "domain": {
+      "chainId": 1,
+      "name": "Example",
+      "verifyingContract": "0x2222222222222222222222222222222222222222"
+    },
+    "message": {
+      "contents": "Hello"
+    },
+    "primaryType": "Mail",
+    "types": {}
+  },
+  "v": 1,
+  "walletId": "a3f1c0de9b7e4d2a8f6c1e0b3d5a7c9e"
+}

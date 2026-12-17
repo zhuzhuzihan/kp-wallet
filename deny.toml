@@ -1,0 +1,101 @@
+# cargo-deny configuration for KP Wallet (Phase 0 baseline).
+#
+# Gate:  cargo deny check advisories bans licenses sources
+# Docs:  https://embarkstudios.github.io/cargo-deny/
+# CI:    .github/workflows/ci.yml job `supply-chain` (EmbarkStudios/cargo-deny-action@v2)
+#
+# Policy notes live in docs/ci.md ("依赖与供应链策略"). Every relaxation below
+# is deliberate; adding a license, exception, or skip requires a reviewed PR.
+
+[graph]
+# Evaluate all features of every workspace crate so optional dependencies are
+# covered by the advisories / licenses / bans / sources checks.
+all-features = true
+
+[advisories]
+# version = 2 is the modern config schema marker (accepted by cargo-deny; the
+# removed v1 keys vulnerability/notice/unsound-levels must not be used).
+version = 2
+db-urls = ["https://github.com/RustSec/advisory-db"]
+# A yanked crate in Cargo.lock is never acceptable for a wallet release.
+yanked = "deny"
+# Unmaintained advisories fail for direct workspace dependencies.
+unmaintained = "workspace"
+# Unsound advisories fail anywhere in the graph.
+unsound = "all"
+unused-ignored-advisory = "warn"
+# Empty by default. Any entry must carry an id + reason (+ expiry where
+# possible) and be reviewed; see docs/ci.md.
+ignore = []
+
+[bans]
+# Duplicate versions are surfaced as warnings in the `supply-chain` job log,
+# not hard failures yet: the workspace targets Linux/Android/iOS and the
+# Phase 0 dependency graph cannot be reviewed locally before Cargo.lock lands.
+# Promote to "deny" with an explicit reviewed `skip` list once Cargo.lock is
+# committed (tracked in docs/ci.md).
+multiple-versions = "warn"
+multiple-versions-include-dev = false
+# Wildcard version requirements are banned outright.
+wildcards = "deny"
+# Intra-workspace path dependencies are legitimate; cargo-deny exempts them
+# when the declaring crate sets `publish = false` (required for workspace
+# crates) or when the dependency is dev-only.
+allow-wildcard-paths = true
+highlight = "all"
+workspace-default-features = "allow"
+external-default-features = "allow"
+allow = []
+deny = []
+skip = []
+skip-tree = []
+
+# Workspace crates currently declare their own dependency versions instead of
+# inheriting from [workspace.dependencies]. Warn on duplicate direct
+# declarations for now; switch to "deny" after centralising dependencies.
+[bans.workspace-dependencies]
+duplicates = "warn"
+include-path-dependencies = false
+unused = "warn"
+
+[licenses]
+version = 2
+confidence-threshold = 0.93
+unused-allowed-license = "warn"
+unused-license-exception = "warn"
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Unicode-3.0",
+    "Zlib",
+    "MPL-2.0",
+    "CC0-1.0",
+    "Unlicense",
+]
+# BSL-1.0 is permissive and compatible with a proprietary wallet, but no
+# dependency requires it today; it is intentionally NOT in the global
+# allowlist. Add a per-crate exception only if a reviewed dependency needs it.
+exceptions = [
+    # Workspace crates inherit `license = "LicenseRef-Proprietary"` from the
+    # root Cargo.toml. Keep the proprietary license scoped to these crates
+    # only; third-party crates must match the allowlist above.
+    { crate = "wallet-cbor", allow = ["LicenseRef-Proprietary"] },
+    { crate = "wallet-core", allow = ["LicenseRef-Proprietary"] },
+    { crate = "wallet-protocol", allow = ["LicenseRef-Proprietary"] },
+]
+
+# Workspace crates with `publish = false` are private and skipped by the
+# license check (their third-party dependencies are still checked).
+[licenses.private]
+ignore = true
+
+[sources]
+# Only crates.io is allowed. No git dependencies, no alternative registries.
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []
+unused-allowed-source = "warn"

@@ -1,0 +1,35 @@
+{
+  "description": "Deterministic test keys (seed -> identity key) and signing-digest KATs. Seed strings are UTF-8 bytes; public keys are p256:<base64url-no-pad> compressed SEC1; digests are SHA-256(domain || canonical CBOR without sig).",
+  "otherPublicKey": "p256:AiGTCbVJygjDui7Jz7dMRaZZ-pSf3zAUhvI9VUSGzDnj",
+  "otherSeedUtf8": "kp-wallet/test/other-seed/v1",
+  "requestDigests": [
+    {
+      "digestHex": "d6bf9c10033ae4072999ec0d71828f1d0aea78252b71119efa02ec338ae90186",
+      "fixture": "sign-request-transaction.json"
+    },
+    {
+      "digestHex": "54eee331e72bd43649e44fff1424a05f6ff7bca3301f83c73edb764d16eb7723",
+      "fixture": "sign-request-message.json"
+    },
+    {
+      "digestHex": "b0ed762541ea23cf85cdf69832a393ae54a22c8b52ce2f9d722861524a91e0d0",
+      "fixture": "sign-request-typed-data.json"
+    }
+  ],
+  "requesterPublicKey": "p256:Ayume0RzK3nxHJk_WXd3XCtfPBkSCKGGqDYrooKhf76Z",
+  "requesterSeedUtf8": "kp-wallet/test/requester-seed/v1",
+  "responseDigests": [
+    {
+      "digestHex": "cd3eb2e76b6d9049cb62a717be545273f5ecafe35739d04eff878df21072b190",
+      "fixture": "sign-response-signed.json"
+    },
+    {
+      "digestHex": "3b14ac332e33a55314c6132a7c4d18820df94114e5eff66002bd15cef6f3bdc6",
+      "fixture": "sign-response-rejected.json"
+    }
+  ],
+  "signerPublicKey": "p256:A_4WbkZgeL7lEDsA_qGz9u6wG0uu-j1MWonEYKPjM37L",
+  "signerSeedUtf8": "kp-wallet/test/signer-seed/v1",
+  "watchOnlyDigestHex": "5ab9e226a54f04a74d274a2b951ba303e3a8914394c825ffb77b9216ab8bdfcb",
+  "watchOnlyFixture": "watch-only.json"
+}

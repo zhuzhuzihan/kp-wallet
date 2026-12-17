@@ -1,0 +1,41 @@
+{
+  "description": "Request carrying an unknown top-level field; serde deny_unknown_fields and strict CBOR decoding must reject it.",
+  "expected": "decode_error",
+  "request": {
+    "account": {
+      "address": "0x1111111111111111111111111111111111111111",
+      "index": 0,
+      "path": "m/44'/60'/0'/0/0"
+    },
+    "chainId": 1,
+    "createdAt": 1730000000,
+    "expiresAt": 1730000300,
+    "extraField": "unexpected",
+    "kind": "transaction",
+    "requestId": "7f3a9c2e-3b1d-4f6a-9c2e-1a2b3c4d5e6f",
+    "sigA": "p256:E4ore8ic8rmZZbk3FynuYIJY5BRxCSfGSI1zYNx_Z3ssVhoPtzZOgLZEH90EIwzqzzBKL8vB8QWFyFnFQUrHuA",
+    "source": {
+      "name": "Phone A",
+      "type": "viewer"
+    },
+    "tx": {
+      "accessList": [],
+      "data": "0x",
+      "from": "0x1111111111111111111111111111111111111111",
+      "gas": "21000",
+      "maxFeePerGas": "30000000000",
+      "maxPriorityFeePerGas": "1000000000",
+      "nonce": 12,
+      "to": "0x2222222222222222222222222222222222222222",
+      "type": 2,
+      "value": "1000000000000000"
+    },
+    "v": 1,
+    "viewerSummary": {
+      "action": "send ETH",
+      "to": "0x2222222222222222222222222222222222222222",
+      "value": "0.001"
+    },
+    "walletId": "a3f1c0de9b7e4d2a8f6c1e0b3d5a7c9e"
+  }
+}

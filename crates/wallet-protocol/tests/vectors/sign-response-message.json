@@ -1,0 +1,12 @@
+{
+  "requestId": "9a0e1b2c-3d4e-4f50-8a6b-7c8d9e0f1a2b",
+  "result": {
+    "kind": "message",
+    "signature": "0x9a0e1b2c3d4e5f60718293a4b5c6d7e8f90123456789abcdef0123456789abcd",
+    "signerAddress": "0x1111111111111111111111111111111111111111"
+  },
+  "schema": "protocol/sign-response.schema.json",
+  "sigB": "p256:hpaD1MrdT0SB2f7DyEQJqy0kr1SFFSU1hHkWPo6C4QsiIK6t70LpIiemqYtOY4DevIeEhMBw3Q4txlVaH5fhIg",
+  "status": "signed",
+  "v": 1
+}

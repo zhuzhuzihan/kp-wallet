@@ -1,0 +1,25 @@
+{
+  "description": "Watch-only descriptor with an extra chain appended after sigB was produced; verify_watch_only must fail.",
+  "descriptor": {
+    "accounts": [
+      {
+        "address": "0x1111111111111111111111111111111111111111",
+        "index": 0,
+        "path": "m/44'/60'/0'/0/0"
+      }
+    ],
+    "chains": [
+      1,
+      8453,
+      42161,
+      10
+    ],
+    "createdAt": 1730000000,
+    "name": "Main Wallet",
+    "sigB": "p256:Dc1bRvZKWAR_VPVN38WY9DOx7gS6GeHj7RqMvO_NYg4dOV4U_dmuN_sWoUJuSjFaUgdJVQPvz0ubUItakV05gA",
+    "v": 1,
+    "walletId": "a3f1c0de9b7e4d2a8f6c1e0b3d5a7c9e",
+    "xpub": "xpub661MyMwAqRbcFkExampleExtendedPublicKey"
+  },
+  "expected": "VerificationFailed"
+}

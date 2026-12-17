@@ -1,0 +1,1050 @@
+{
+  "cases": [
+    {
+      "expected": "REQUEST_INVALID",
+      "name": "tampered_chain_id_after_signing",
+      "request": {
+        "account": {
+          "address": "0x1111111111111111111111111111111111111111",
+          "index": 0,
+          "path": "m/44'/60'/0'/0/0"
+        },
+        "chainId": 8453,
+        "createdAt": 1730000000,
+        "expiresAt": 1730000300,
+        "kind": "transaction",
+        "requestId": "7f3a9c2e-3b1d-4f6a-9c2e-1a2b3c4d5e6f",
+        "sigA": "p256:E4ore8ic8rmZZbk3FynuYIJY5BRxCSfGSI1zYNx_Z3ssVhoPtzZOgLZEH90EIwzqzzBKL8vB8QWFyFnFQUrHuA",
+        "source": {
+          "name": "Phone A",
+          "type": "viewer"
+        },
+        "tx": {
+          "accessList": [],
+          "data": "0x",
+          "from": "0x1111111111111111111111111111111111111111",
+          "gas": "21000",
+          "maxFeePerGas": "30000000000",
+          "maxPriorityFeePerGas": "1000000000",
+          "nonce": 12,
+          "to": "0x2222222222222222222222222222222222222222",
+          "type": 2,
+          "value": "1000000000000000"
+        },
+        "v": 1,
+        "viewerSummary": {
+          "action": "send ETH",
+          "to": "0x2222222222222222222222222222222222222222",
+          "value": "0.001"
+        },
+        "walletId": "a3f1c0de9b7e4d2a8f6c1e0b3d5a7c9e"
+      }
+    },
+    {
+      "expected": "REQUEST_INVALID",
+      "name": "tampered_tx_to_after_signing",
+      "request": {
+        "account": {
+          "address": "0x1111111111111111111111111111111111111111",
+          "index": 0,
+          "path": "m/44'/60'/0'/0/0"
+        },
+        "chainId": 1,
+        "createdAt": 1730000000,
+        "expiresAt": 1730000300,
+        "kind": "transaction",
+        "requestId": "7f3a9c2e-3b1d-4f6a-9c2e-1a2b3c4d5e6f",
+        "sigA": "p256:E4ore8ic8rmZZbk3FynuYIJY5BRxCSfGSI1zYNx_Z3ssVhoPtzZOgLZEH90EIwzqzzBKL8vB8QWFyFnFQUrHuA",
+        "source": {
+          "name": "Phone A",
+          "type": "viewer"
+        },
+        "tx": {
+          "accessList": [],
+          "data": "0x",
+          "from": "0x1111111111111111111111111111111111111111",
+          "gas": "21000",
+          "maxFeePerGas": "30000000000",
+          "maxPriorityFeePerGas": "1000000000",
+          "nonce": 12,
+          "to": "0x1111111111111111111111111111111111111111",
+          "type": 2,
+          "value": "1000000000000000"
+        },
+        "v": 1,
+        "viewerSummary": {
+          "action": "send ETH",
+          "to": "0x2222222222222222222222222222222222222222",
+          "value": "0.001"
+        },
+        "walletId": "a3f1c0de9b7e4d2a8f6c1e0b3d5a7c9e"
+      }
+    },
+    {
+      "expected": "REQUEST_INVALID",
+      "name": "bad_sig_a_wrong_key",
+      "request": {
+        "account": {
+          "address": "0x1111111111111111111111111111111111111111",
+          "index": 0,
+          "path": "m/44'/60'/0'/0/0"
+        },
+        "chainId": 1,
+        "createdAt": 1730000000,
+        "expiresAt": 1730000300,
+        "kind": "transaction",
+        "requestId": "7f3a9c2e-3b1d-4f6a-9c2e-1a2b3c4d5e6f",
+        "sigA": "p256:uxQFc5HbqXkdgpKzfnpwjFEssuZyfkcSzx6kipOHqiBwBMx1ie5qzTW100gZGa-gkQHa0bc4CnutsIM4t1dcOg",
+        "source": {
+          "name": "Phone A",
+          "type": "viewer"
+        },
+        "tx": {
+          "accessList": [],
+          "data": "0x",
+          "from": "0x1111111111111111111111111111111111111111",
+          "gas": "21000",
+          "maxFeePerGas": "30000000000",
+          "maxPriorityFeePerGas": "1000000000",
+          "nonce": 12,
+          "to": "0x2222222222222222222222222222222222222222",
+          "type": 2,
+          "value": "1000000000000000"
+        },
+        "v": 1,
+        "viewerSummary": {
+          "action": "send ETH",
+          "to": "0x2222222222222222222222222222222222222222",
+          "value": "0.001"
+        },
+        "walletId": "a3f1c0de9b7e4d2a8f6c1e0b3d5a7c9e"
+      }
+    },
+    {
+      "expected": "REQUEST_INVALID",
+      "name": "high_s_sig_a",
+      "request": {
+        "account": {
+          "address": "0x1111111111111111111111111111111111111111",
+          "index": 0,
+          "path": "m/44'/60'/0'/0/0"
+        },
+        "chainId": 1,
+        "createdAt": 1730000000,
+        "expiresAt": 1730000300,
+        "kind": "transaction",
+        "requestId": "7f3a9c2e-3b1d-4f6a-9c2e-1a2b3c4d5e6f",
+        "sigA": "p256:E4ore8ic8rmZZbk3FynuYIJY5BRxCSfGSI1zYNx_Z3vTqeXvSMmxgEm74CL73PMU7bawfdtVrX9t8XD9uxhdmQ",
+        "source": {
+          "name": "Phone A",
+          "type": "viewer"
+        },
+        "tx": {
+          "accessList": [],
+          "data": "0x",
+          "from": "0x1111111111111111111111111111111111111111",
+          "gas": "21000",
+          "maxFeePerGas": "30000000000",
+          "maxPriorityFeePerGas": "1000000000",
+          "nonce": 12,
+          "to": "0x2222222222222222222222222222222222222222",
+          "type": 2,
+          "value": "1000000000000000"
+        },
+        "v": 1,
+        "viewerSummary": {
+          "action": "send ETH",
+          "to": "0x2222222222222222222222222222222222222222",
+          "value": "0.001"
+        },
+        "walletId": "a3f1c0de9b7e4d2a8f6c1e0b3d5a7c9e"
+      }
+    },
+    {
+      "expected": "REQUEST_INVALID",
+      "name": "wrong_prefix_sig_a",
+      "request": {
+        "account": {
+          "address": "0x1111111111111111111111111111111111111111",
+          "index": 0,
+          "path": "m/44'/60'/0'/0/0"
+        },
+        "chainId": 1,
+        "createdAt": 1730000000,
+        "expiresAt": 1730000300,
+        "kind": "transaction",
+        "requestId": "7f3a9c2e-3b1d-4f6a-9c2e-1a2b3c4d5e6f",
+        "sigA": "p384:E4ore8ic8rmZZbk3FynuYIJY5BRxCSfGSI1zYNx_Z3ssVhoPtzZOgLZEH90EIwzqzzBKL8vB8QWFyFnFQUrHuA",
+        "source": {
+          "name": "Phone A",
+          "type": "viewer"
+        },
+        "tx": {
+          "accessList": [],
+          "data": "0x",
+          "from": "0x1111111111111111111111111111111111111111",
+          "gas": "21000",
+          "maxFeePerGas": "30000000000",
+          "maxPriorityFeePerGas": "1000000000",
+          "nonce": 12,
+          "to": "0x2222222222222222222222222222222222222222",
+          "type": 2,
+          "value": "1000000000000000"
+        },
+        "v": 1,
+        "viewerSummary": {
+          "action": "send ETH",
+          "to": "0x2222222222222222222222222222222222222222",
+          "value": "0.001"
+        },
+        "walletId": "a3f1c0de9b7e4d2a8f6c1e0b3d5a7c9e"
+      }
+    },
+    {
+      "expected": "REQUEST_REPLAY",
+      "name": "replay_second_use",
+      "repeat": 2,
+      "request": {
+        "account": {
+          "address": "0x1111111111111111111111111111111111111111",
+          "index": 0,
+          "path": "m/44'/60'/0'/0/0"
+        },
+        "chainId": 1,
+        "createdAt": 1730000000,
+        "expiresAt": 1730000300,
+        "kind": "transaction",
+        "requestId": "7f3a9c2e-3b1d-4f6a-9c2e-1a2b3c4d5e6f",
+        "sigA": "p256:E4ore8ic8rmZZbk3FynuYIJY5BRxCSfGSI1zYNx_Z3ssVhoPtzZOgLZEH90EIwzqzzBKL8vB8QWFyFnFQUrHuA",
+        "source": {
+          "name": "Phone A",
+          "type": "viewer"
+        },
+        "tx": {
+          "accessList": [],
+          "data": "0x",
+          "from": "0x1111111111111111111111111111111111111111",
+          "gas": "21000",
+          "maxFeePerGas": "30000000000",
+          "maxPriorityFeePerGas": "1000000000",
+          "nonce": 12,
+          "to": "0x2222222222222222222222222222222222222222",
+          "type": 2,
+          "value": "1000000000000000"
+        },
+        "v": 1,
+        "viewerSummary": {
+          "action": "send ETH",
+          "to": "0x2222222222222222222222222222222222222222",
+          "value": "0.001"
+        },
+        "walletId": "a3f1c0de9b7e4d2a8f6c1e0b3d5a7c9e"
+      }
+    },
+    {
+      "expected": "REQUEST_EXPIRED",
+      "name": "expired_request",
+      "params": {
+        "now": 1730000400
+      },
+      "request": {
+        "account": {
+          "address": "0x1111111111111111111111111111111111111111",
+          "index": 0,
+          "path": "m/44'/60'/0'/0/0"
+        },
+        "chainId": 1,
+        "createdAt": 1730000000,
+        "expiresAt": 1730000300,
+        "kind": "transaction",
+        "requestId": "7f3a9c2e-3b1d-4f6a-9c2e-1a2b3c4d5e6f",
+        "sigA": "p256:E4ore8ic8rmZZbk3FynuYIJY5BRxCSfGSI1zYNx_Z3ssVhoPtzZOgLZEH90EIwzqzzBKL8vB8QWFyFnFQUrHuA",
+        "source": {
+          "name": "Phone A",
+          "type": "viewer"
+        },
+        "tx": {
+          "accessList": [],
+          "data": "0x",
+          "from": "0x1111111111111111111111111111111111111111",
+          "gas": "21000",
+          "maxFeePerGas": "30000000000",
+          "maxPriorityFeePerGas": "1000000000",
+          "nonce": 12,
+          "to": "0x2222222222222222222222222222222222222222",
+          "type": 2,
+          "value": "1000000000000000"
+        },
+        "v": 1,
+        "viewerSummary": {
+          "action": "send ETH",
+          "to": "0x2222222222222222222222222222222222222222",
+          "value": "0.001"
+        },
+        "walletId": "a3f1c0de9b7e4d2a8f6c1e0b3d5a7c9e"
+      }
+    },
+    {
+      "expected": "REQUEST_INVALID",
+      "name": "future_created_at_beyond_skew",
+      "request": {
+        "account": {
+          "address": "0x1111111111111111111111111111111111111111",
+          "index": 0,
+          "path": "m/44'/60'/0'/0/0"
+        },
+        "chainId": 1,
+        "createdAt": 1730000500,
+        "expiresAt": 1730000800,
+        "kind": "transaction",
+        "requestId": "7f3a9c2e-3b1d-4f6a-9c2e-1a2b3c4d5e6f",
+        "sigA": "p256:qJp6obynxei7pW4FRK9kaN6BYV6SadMFe22pweb-V-8_mgLB0133u0TS6L2zgHR6HB8hcQlEiyvglFkhLp0TJA",
+        "source": {
+          "name": "Phone A",
+          "type": "viewer"
+        },
+        "tx": {
+          "accessList": [],
+          "data": "0x",
+          "from": "0x1111111111111111111111111111111111111111",
+          "gas": "21000",
+          "maxFeePerGas": "30000000000",
+          "maxPriorityFeePerGas": "1000000000",
+          "nonce": 12,
+          "to": "0x2222222222222222222222222222222222222222",
+          "type": 2,
+          "value": "1000000000000000"
+        },
+        "v": 1,
+        "viewerSummary": {
+          "action": "send ETH",
+          "to": "0x2222222222222222222222222222222222222222",
+          "value": "0.001"
+        },
+        "walletId": "a3f1c0de9b7e4d2a8f6c1e0b3d5a7c9e"
+      }
+    },
+    {
+      "expected": "REQUEST_INVALID",
+      "name": "validity_window_too_long",
+      "request": {
+        "account": {
+          "address": "0x1111111111111111111111111111111111111111",
+          "index": 0,
+          "path": "m/44'/60'/0'/0/0"
+        },
+        "chainId": 1,
+        "createdAt": 1730000000,
+        "expiresAt": 1730000301,
+        "kind": "transaction",
+        "requestId": "7f3a9c2e-3b1d-4f6a-9c2e-1a2b3c4d5e6f",
+        "sigA": "p256:qzbfaKrZOFT9FtQF3OUFbqutdghCw09ZSrFYMAa7jeJKd5EFPZwE9pTXeq66sx_WWUHl7g65aScqM0Ly38OySA",
+        "source": {
+          "name": "Phone A",
+          "type": "viewer"
+        },
+        "tx": {
+          "accessList": [],
+          "data": "0x",
+          "from": "0x1111111111111111111111111111111111111111",
+          "gas": "21000",
+          "maxFeePerGas": "30000000000",
+          "maxPriorityFeePerGas": "1000000000",
+          "nonce": 12,
+          "to": "0x2222222222222222222222222222222222222222",
+          "type": 2,
+          "value": "1000000000000000"
+        },
+        "v": 1,
+        "viewerSummary": {
+          "action": "send ETH",
+          "to": "0x2222222222222222222222222222222222222222",
+          "value": "0.001"
+        },
+        "walletId": "a3f1c0de9b7e4d2a8f6c1e0b3d5a7c9e"
+      }
+    },
+    {
+      "expected": "PAYLOAD_INVALID",
+      "name": "wrong_kind_payload_tx_on_message",
+      "request": {
+        "account": {
+          "address": "0x1111111111111111111111111111111111111111",
+          "index": 0,
+          "path": "m/44'/60'/0'/0/0"
+        },
+        "chainId": 1,
+        "createdAt": 1730000000,
+        "expiresAt": 1730000300,
+        "kind": "message",
+        "message": "Sign in to Example DEX ...",
+        "messageFormat": "utf8",
+        "requestId": "9a0e1b2c-3d4e-4f50-8a6b-7c8d9e0f1a2b",
+        "sigA": "p256:Zy5D9UsO6V4_KKsoTV_pEstM0FGvMfwAU1K4kalwRZcjmfWXGfPhYgcRd_xxNyKtqueCGrYv0KnTpM_DeTKQNQ",
+        "source": {
+          "method": "personal_sign",
+          "name": "Example DEX",
+          "origin": "https://example.exchange",
+          "type": "dapp"
+        },
+        "tx": {
+          "accessList": [],
+          "data": "0x",
+          "from": "0x1111111111111111111111111111111111111111",
+          "gas": "21000",
+          "maxFeePerGas": "30000000000",
+          "maxPriorityFeePerGas": "1000000000",
+          "nonce": 12,
+          "to": "0x2222222222222222222222222222222222222222",
+          "type": 2,
+          "value": "1000000000000000"
+        },
+        "v": 1,
+        "walletId": "a3f1c0de9b7e4d2a8f6c1e0b3d5a7c9e"
+      }
+    },
+    {
+      "expected": "PAYLOAD_INVALID",
+      "name": "message_without_message_format",
+      "request": {
+        "account": {
+          "address": "0x1111111111111111111111111111111111111111",
+          "index": 0,
+          "path": "m/44'/60'/0'/0/0"
+        },
+        "chainId": 1,
+        "createdAt": 1730000000,
+        "expiresAt": 1730000300,
+        "kind": "message",
+        "message": "Sign in to Example DEX ...",
+        "requestId": "9a0e1b2c-3d4e-4f50-8a6b-7c8d9e0f1a2b",
+        "sigA": "p256:5KI4j4ONpLizxnjRKUH5M0NHZYlPg9BhFiUcp4jbwNsc9rufPQ1W96VLRRIxpcFj_4UiloPV4uHZN5_kIlu8-A",
+        "source": {
+          "method": "personal_sign",
+          "name": "Example DEX",
+          "origin": "https://example.exchange",
+          "type": "dapp"
+        },
+        "v": 1,
+        "walletId": "a3f1c0de9b7e4d2a8f6c1e0b3d5a7c9e"
+      }
+    },
+    {
+      "expected": "PAYLOAD_INVALID",
+      "name": "hex_message_odd_length",
+      "request": {
+        "account": {
+          "address": "0x1111111111111111111111111111111111111111",
+          "index": 0,
+          "path": "m/44'/60'/0'/0/0"
+        },
+        "chainId": 1,
+        "createdAt": 1730000000,
+        "expiresAt": 1730000300,
+        "kind": "message",
+        "message": "abc",
+        "messageFormat": "hex",
+        "requestId": "9a0e1b2c-3d4e-4f50-8a6b-7c8d9e0f1a2b",
+        "sigA": "p256:xidC1Hdy37uuND-h227DwqxEVNYOD3LrahUwxik4hM40wISfg2e2AtgNfHv786UHVCFbINo5uaYzHs3kEe6EJw",
+        "source": {
+          "method": "personal_sign",
+          "name": "Example DEX",
+          "origin": "https://example.exchange",
+          "type": "dapp"
+        },
+        "v": 1,
+        "walletId": "a3f1c0de9b7e4d2a8f6c1e0b3d5a7c9e"
+      }
+    },
+    {
+      "expected": "REQUEST_INVALID",
+      "name": "dapp_missing_origin",
+      "request": {
+        "account": {
+          "address": "0x1111111111111111111111111111111111111111",
+          "index": 0,
+          "path": "m/44'/60'/0'/0/0"
+        },
+        "chainId": 1,
+        "createdAt": 1730000000,
+        "expiresAt": 1730000300,
+        "kind": "message",
+        "message": "Sign in to Example DEX ...",
+        "messageFormat": "utf8",
+        "requestId": "9a0e1b2c-3d4e-4f50-8a6b-7c8d9e0f1a2b",
+        "sigA": "p256:m2mfz6gCxJheXcJmhVn-RkYTrr-dWROVjeyuVOzXNUER7CD-QAf4ifYKczN71H4fJnDm54B3m3NN7Es3BIEbsQ",
+        "source": {
+          "method": "personal_sign",
+          "name": "Example DEX",
+          "type": "dapp"
+        },
+        "v": 1,
+        "walletId": "a3f1c0de9b7e4d2a8f6c1e0b3d5a7c9e"
+      }
+    },
+    {
+      "expected": "REQUEST_INVALID",
+      "name": "dapp_missing_method",
+      "request": {
+        "account": {
+          "address": "0x1111111111111111111111111111111111111111",
+          "index": 0,
+          "path": "m/44'/60'/0'/0/0"
+        },
+        "chainId": 1,
+        "createdAt": 1730000000,
+        "expiresAt": 1730000300,
+        "kind": "message",
+        "message": "Sign in to Example DEX ...",
+        "messageFormat": "utf8",
+        "requestId": "9a0e1b2c-3d4e-4f50-8a6b-7c8d9e0f1a2b",
+        "sigA": "p256:wltuqZwTvm--F7hm9yxo6qwJh_IBOlYbjTzgigdTquIsVoEkBTs4Zu5WVscI_1jiKoTOBg9WNnL7QRkvfUKFlA",
+        "source": {
+          "name": "Example DEX",
+          "origin": "https://example.exchange",
+          "type": "dapp"
+        },
+        "v": 1,
+        "walletId": "a3f1c0de9b7e4d2a8f6c1e0b3d5a7c9e"
+      }
+    },
+    {
+      "expected": "UNSUPPORTED_METHOD",
+      "name": "dapp_eth_sign_rejected",
+      "request": {
+        "account": {
+          "address": "0x1111111111111111111111111111111111111111",
+          "index": 0,
+          "path": "m/44'/60'/0'/0/0"
+        },
+        "chainId": 1,
+        "createdAt": 1730000000,
+        "expiresAt": 1730000300,
+        "kind": "message",
+        "message": "Sign in to Example DEX ...",
+        "messageFormat": "utf8",
+        "requestId": "9a0e1b2c-3d4e-4f50-8a6b-7c8d9e0f1a2b",
+        "sigA": "p256:rLucjTVaexENFBEaoejvVRuvjCNENCw-PUR0nfT0UygX3qcMgqGpGotnKoZerEZwojVNv2tEv18xBCYlDBzcgg",
+        "source": {
+          "method": "eth_sign",
+          "name": "Example DEX",
+          "origin": "https://example.exchange",
+          "type": "dapp"
+        },
+        "v": 1,
+        "walletId": "a3f1c0de9b7e4d2a8f6c1e0b3d5a7c9e"
+      }
+    },
+    {
+      "expected": "UNSUPPORTED_METHOD",
+      "name": "dapp_method_kind_mismatch",
+      "request": {
+        "account": {
+          "address": "0x1111111111111111111111111111111111111111",
+          "index": 0,
+          "path": "m/44'/60'/0'/0/0"
+        },
+        "chainId": 1,
+        "createdAt": 1730000000,
+        "expiresAt": 1730000300,
+        "kind": "transaction",
+        "requestId": "7f3a9c2e-3b1d-4f6a-9c2e-1a2b3c4d5e6f",
+        "sigA": "p256:uSajurXjSHBNKQk-pZNJwfaP2YABxVRTf2y0T9a9ut11QRPjhsCxT-IN1XWxIWlsyJcIMcC5gw0FQxki2PYfPw",
+        "source": {
+          "method": "personal_sign",
+          "origin": "https://example.exchange",
+          "type": "dapp"
+        },
+        "tx": {
+          "accessList": [],
+          "data": "0x",
+          "from": "0x1111111111111111111111111111111111111111",
+          "gas": "21000",
+          "maxFeePerGas": "30000000000",
+          "maxPriorityFeePerGas": "1000000000",
+          "nonce": 12,
+          "to": "0x2222222222222222222222222222222222222222",
+          "type": 2,
+          "value": "1000000000000000"
+        },
+        "v": 1,
+        "viewerSummary": {
+          "action": "send ETH",
+          "to": "0x2222222222222222222222222222222222222222",
+          "value": "0.001"
+        },
+        "walletId": "a3f1c0de9b7e4d2a8f6c1e0b3d5a7c9e"
+      }
+    },
+    {
+      "expected": "ACCOUNT_MISMATCH",
+      "name": "account_mismatch_derived",
+      "params": {
+        "derivedAddress": "0x3333333333333333333333333333333333333333"
+      },
+      "request": {
+        "account": {
+          "address": "0x1111111111111111111111111111111111111111",
+          "index": 0,
+          "path": "m/44'/60'/0'/0/0"
+        },
+        "chainId": 1,
+        "createdAt": 1730000000,
+        "expiresAt": 1730000300,
+        "kind": "transaction",
+        "requestId": "7f3a9c2e-3b1d-4f6a-9c2e-1a2b3c4d5e6f",
+        "sigA": "p256:E4ore8ic8rmZZbk3FynuYIJY5BRxCSfGSI1zYNx_Z3ssVhoPtzZOgLZEH90EIwzqzzBKL8vB8QWFyFnFQUrHuA",
+        "source": {
+          "name": "Phone A",
+          "type": "viewer"
+        },
+        "tx": {
+          "accessList": [],
+          "data": "0x",
+          "from": "0x1111111111111111111111111111111111111111",
+          "gas": "21000",
+          "maxFeePerGas": "30000000000",
+          "maxPriorityFeePerGas": "1000000000",
+          "nonce": 12,
+          "to": "0x2222222222222222222222222222222222222222",
+          "type": 2,
+          "value": "1000000000000000"
+        },
+        "v": 1,
+        "viewerSummary": {
+          "action": "send ETH",
+          "to": "0x2222222222222222222222222222222222222222",
+          "value": "0.001"
+        },
+        "walletId": "a3f1c0de9b7e4d2a8f6c1e0b3d5a7c9e"
+      }
+    },
+    {
+      "expected": "ACCOUNT_MISMATCH",
+      "name": "account_mismatch_tx_from",
+      "request": {
+        "account": {
+          "address": "0x1111111111111111111111111111111111111111",
+          "index": 0,
+          "path": "m/44'/60'/0'/0/0"
+        },
+        "chainId": 1,
+        "createdAt": 1730000000,
+        "expiresAt": 1730000300,
+        "kind": "transaction",
+        "requestId": "7f3a9c2e-3b1d-4f6a-9c2e-1a2b3c4d5e6f",
+        "sigA": "p256:ObJiP7eq5IdwezoVXcHhjVGX7xIKOne_WqhrvO89EMZs3zCHAN4k_F27bpvom_SJXpTPn908FKBb8QfuD8WCKg",
+        "source": {
+          "name": "Phone A",
+          "type": "viewer"
+        },
+        "tx": {
+          "accessList": [],
+          "data": "0x",
+          "from": "0x3333333333333333333333333333333333333333",
+          "gas": "21000",
+          "maxFeePerGas": "30000000000",
+          "maxPriorityFeePerGas": "1000000000",
+          "nonce": 12,
+          "to": "0x2222222222222222222222222222222222222222",
+          "type": 2,
+          "value": "1000000000000000"
+        },
+        "v": 1,
+        "viewerSummary": {
+          "action": "send ETH",
+          "to": "0x2222222222222222222222222222222222222222",
+          "value": "0.001"
+        },
+        "walletId": "a3f1c0de9b7e4d2a8f6c1e0b3d5a7c9e"
+      }
+    },
+    {
+      "expected": "UNSUPPORTED_CHAIN",
+      "name": "chain_not_whitelisted",
+      "request": {
+        "account": {
+          "address": "0x1111111111111111111111111111111111111111",
+          "index": 0,
+          "path": "m/44'/60'/0'/0/0"
+        },
+        "chainId": 137,
+        "createdAt": 1730000000,
+        "expiresAt": 1730000300,
+        "kind": "transaction",
+        "requestId": "7f3a9c2e-3b1d-4f6a-9c2e-1a2b3c4d5e6f",
+        "sigA": "p256:1Uwb5fzwYptLx3HdydUfQDMVAOkziD8Aj7dn-BAu9ncTxOGChCcq1PchZNsMfMVV4OoVUulw5pbz2nVncvTEUg",
+        "source": {
+          "name": "Phone A",
+          "type": "viewer"
+        },
+        "tx": {
+          "accessList": [],
+          "data": "0x",
+          "from": "0x1111111111111111111111111111111111111111",
+          "gas": "21000",
+          "maxFeePerGas": "30000000000",
+          "maxPriorityFeePerGas": "1000000000",
+          "nonce": 12,
+          "to": "0x2222222222222222222222222222222222222222",
+          "type": 2,
+          "value": "1000000000000000"
+        },
+        "v": 1,
+        "viewerSummary": {
+          "action": "send ETH",
+          "to": "0x2222222222222222222222222222222222222222",
+          "value": "0.001"
+        },
+        "walletId": "a3f1c0de9b7e4d2a8f6c1e0b3d5a7c9e"
+      }
+    },
+    {
+      "expected": "WALLET_UNKNOWN",
+      "name": "wallet_unknown",
+      "params": {
+        "walletKnown": false
+      },
+      "request": {
+        "account": {
+          "address": "0x1111111111111111111111111111111111111111",
+          "index": 0,
+          "path": "m/44'/60'/0'/0/0"
+        },
+        "chainId": 1,
+        "createdAt": 1730000000,
+        "expiresAt": 1730000300,
+        "kind": "transaction",
+        "requestId": "7f3a9c2e-3b1d-4f6a-9c2e-1a2b3c4d5e6f",
+        "sigA": "p256:E4ore8ic8rmZZbk3FynuYIJY5BRxCSfGSI1zYNx_Z3ssVhoPtzZOgLZEH90EIwzqzzBKL8vB8QWFyFnFQUrHuA",
+        "source": {
+          "name": "Phone A",
+          "type": "viewer"
+        },
+        "tx": {
+          "accessList": [],
+          "data": "0x",
+          "from": "0x1111111111111111111111111111111111111111",
+          "gas": "21000",
+          "maxFeePerGas": "30000000000",
+          "maxPriorityFeePerGas": "1000000000",
+          "nonce": 12,
+          "to": "0x2222222222222222222222222222222222222222",
+          "type": 2,
+          "value": "1000000000000000"
+        },
+        "v": 1,
+        "viewerSummary": {
+          "action": "send ETH",
+          "to": "0x2222222222222222222222222222222222222222",
+          "value": "0.001"
+        },
+        "walletId": "a3f1c0de9b7e4d2a8f6c1e0b3d5a7c9e"
+      }
+    },
+    {
+      "expected": "REQUEST_INVALID",
+      "name": "wallet_id_not_lower_hex_32",
+      "request": {
+        "account": {
+          "address": "0x1111111111111111111111111111111111111111",
+          "index": 0,
+          "path": "m/44'/60'/0'/0/0"
+        },
+        "chainId": 1,
+        "createdAt": 1730000000,
+        "expiresAt": 1730000300,
+        "kind": "transaction",
+        "requestId": "7f3a9c2e-3b1d-4f6a-9c2e-1a2b3c4d5e6f",
+        "sigA": "p256:3yZ4CoNqvtHk2oTdAl_ZtpLLkWymmYXFQwCj1gRYSFo5xfqUJ0b8d8NTaIUECS_OhxSGIz_PVAGmZN6GOPTsow",
+        "source": {
+          "name": "Phone A",
+          "type": "viewer"
+        },
+        "tx": {
+          "accessList": [],
+          "data": "0x",
+          "from": "0x1111111111111111111111111111111111111111",
+          "gas": "21000",
+          "maxFeePerGas": "30000000000",
+          "maxPriorityFeePerGas": "1000000000",
+          "nonce": 12,
+          "to": "0x2222222222222222222222222222222222222222",
+          "type": 2,
+          "value": "1000000000000000"
+        },
+        "v": 1,
+        "viewerSummary": {
+          "action": "send ETH",
+          "to": "0x2222222222222222222222222222222222222222",
+          "value": "0.001"
+        },
+        "walletId": "A3F1C0DE9B7E4D2A8F6C1E0B3D5A7C9E"
+      }
+    },
+    {
+      "expected": "REQUEST_INVALID",
+      "name": "derivation_path_invalid",
+      "request": {
+        "account": {
+          "address": "0x1111111111111111111111111111111111111111",
+          "index": 0,
+          "path": "44'/60'/0'/0/0"
+        },
+        "chainId": 1,
+        "createdAt": 1730000000,
+        "expiresAt": 1730000300,
+        "kind": "transaction",
+        "requestId": "7f3a9c2e-3b1d-4f6a-9c2e-1a2b3c4d5e6f",
+        "sigA": "p256:VCGeuwB8_vYLe43um1o5EoF4Ghj-2oYy1TiSWPZrMclqiAjTdDtCcfMNlXjdR01wBYkwHD6EXDfmM_lvRE8xAA",
+        "source": {
+          "name": "Phone A",
+          "type": "viewer"
+        },
+        "tx": {
+          "accessList": [],
+          "data": "0x",
+          "from": "0x1111111111111111111111111111111111111111",
+          "gas": "21000",
+          "maxFeePerGas": "30000000000",
+          "maxPriorityFeePerGas": "1000000000",
+          "nonce": 12,
+          "to": "0x2222222222222222222222222222222222222222",
+          "type": 2,
+          "value": "1000000000000000"
+        },
+        "v": 1,
+        "viewerSummary": {
+          "action": "send ETH",
+          "to": "0x2222222222222222222222222222222222222222",
+          "value": "0.001"
+        },
+        "walletId": "a3f1c0de9b7e4d2a8f6c1e0b3d5a7c9e"
+      }
+    },
+    {
+      "expected": "REQUEST_INVALID",
+      "name": "request_id_too_short",
+      "request": {
+        "account": {
+          "address": "0x1111111111111111111111111111111111111111",
+          "index": 0,
+          "path": "m/44'/60'/0'/0/0"
+        },
+        "chainId": 1,
+        "createdAt": 1730000000,
+        "expiresAt": 1730000300,
+        "kind": "transaction",
+        "requestId": "short",
+        "sigA": "p256:Qf0qzkHASkFgxa445FMgSA8zpZAjMKgq6F23EXanFnl1L4hSTvxquxgAmo8ND6Rs3AnQHSVtzYurwJsdL5juLw",
+        "source": {
+          "name": "Phone A",
+          "type": "viewer"
+        },
+        "tx": {
+          "accessList": [],
+          "data": "0x",
+          "from": "0x1111111111111111111111111111111111111111",
+          "gas": "21000",
+          "maxFeePerGas": "30000000000",
+          "maxPriorityFeePerGas": "1000000000",
+          "nonce": 12,
+          "to": "0x2222222222222222222222222222222222222222",
+          "type": 2,
+          "value": "1000000000000000"
+        },
+        "v": 1,
+        "viewerSummary": {
+          "action": "send ETH",
+          "to": "0x2222222222222222222222222222222222222222",
+          "value": "0.001"
+        },
+        "walletId": "a3f1c0de9b7e4d2a8f6c1e0b3d5a7c9e"
+      }
+    },
+    {
+      "expected": "REQUEST_INVALID",
+      "name": "version_unsupported",
+      "request": {
+        "account": {
+          "address": "0x1111111111111111111111111111111111111111",
+          "index": 0,
+          "path": "m/44'/60'/0'/0/0"
+        },
+        "chainId": 1,
+        "createdAt": 1730000000,
+        "expiresAt": 1730000300,
+        "kind": "transaction",
+        "requestId": "7f3a9c2e-3b1d-4f6a-9c2e-1a2b3c4d5e6f",
+        "sigA": "p256:vnVWymsPNzaaY3JJ2a6yf2KhfIVwaR6QtCdV4CbogzdqxBjbkTcEV_FtBj-quLxwWp4BEXXNgoqL9OAG_-SZ4g",
+        "source": {
+          "name": "Phone A",
+          "type": "viewer"
+        },
+        "tx": {
+          "accessList": [],
+          "data": "0x",
+          "from": "0x1111111111111111111111111111111111111111",
+          "gas": "21000",
+          "maxFeePerGas": "30000000000",
+          "maxPriorityFeePerGas": "1000000000",
+          "nonce": 12,
+          "to": "0x2222222222222222222222222222222222222222",
+          "type": 2,
+          "value": "1000000000000000"
+        },
+        "v": 2,
+        "viewerSummary": {
+          "action": "send ETH",
+          "to": "0x2222222222222222222222222222222222222222",
+          "value": "0.001"
+        },
+        "walletId": "a3f1c0de9b7e4d2a8f6c1e0b3d5a7c9e"
+      }
+    },
+    {
+      "decodedSummary": {
+        "action": "send ETH",
+        "to": "0x2222222222222222222222222222222222222222",
+        "value": "0.002"
+      },
+      "expected": "SUMMARY_MISMATCH",
+      "name": "viewer_summary_mismatch",
+      "postSummaryCheck": true,
+      "request": {
+        "account": {
+          "address": "0x1111111111111111111111111111111111111111",
+          "index": 0,
+          "path": "m/44'/60'/0'/0/0"
+        },
+        "chainId": 1,
+        "createdAt": 1730000000,
+        "expiresAt": 1730000300,
+        "kind": "transaction",
+        "requestId": "7f3a9c2e-3b1d-4f6a-9c2e-1a2b3c4d5e6f",
+        "sigA": "p256:E4ore8ic8rmZZbk3FynuYIJY5BRxCSfGSI1zYNx_Z3ssVhoPtzZOgLZEH90EIwzqzzBKL8vB8QWFyFnFQUrHuA",
+        "source": {
+          "name": "Phone A",
+          "type": "viewer"
+        },
+        "tx": {
+          "accessList": [],
+          "data": "0x",
+          "from": "0x1111111111111111111111111111111111111111",
+          "gas": "21000",
+          "maxFeePerGas": "30000000000",
+          "maxPriorityFeePerGas": "1000000000",
+          "nonce": 12,
+          "to": "0x2222222222222222222222222222222222222222",
+          "type": 2,
+          "value": "1000000000000000"
+        },
+        "v": 1,
+        "viewerSummary": {
+          "action": "send ETH",
+          "to": "0x2222222222222222222222222222222222222222",
+          "value": "0.001"
+        },
+        "walletId": "a3f1c0de9b7e4d2a8f6c1e0b3d5a7c9e"
+      }
+    },
+    {
+      "decodedSummary": {
+        "action": "send ETH",
+        "to": "0x2222222222222222222222222222222222222222",
+        "value": "0.001"
+      },
+      "expected": "OK",
+      "name": "viewer_summary_match",
+      "postSummaryCheck": true,
+      "request": {
+        "account": {
+          "address": "0x1111111111111111111111111111111111111111",
+          "index": 0,
+          "path": "m/44'/60'/0'/0/0"
+        },
+        "chainId": 1,
+        "createdAt": 1730000000,
+        "expiresAt": 1730000300,
+        "kind": "transaction",
+        "requestId": "7f3a9c2e-3b1d-4f6a-9c2e-1a2b3c4d5e6f",
+        "sigA": "p256:E4ore8ic8rmZZbk3FynuYIJY5BRxCSfGSI1zYNx_Z3ssVhoPtzZOgLZEH90EIwzqzzBKL8vB8QWFyFnFQUrHuA",
+        "source": {
+          "name": "Phone A",
+          "type": "viewer"
+        },
+        "tx": {
+          "accessList": [],
+          "data": "0x",
+          "from": "0x1111111111111111111111111111111111111111",
+          "gas": "21000",
+          "maxFeePerGas": "30000000000",
+          "maxPriorityFeePerGas": "1000000000",
+          "nonce": 12,
+          "to": "0x2222222222222222222222222222222222222222",
+          "type": 2,
+          "value": "1000000000000000"
+        },
+        "v": 1,
+        "viewerSummary": {
+          "action": "send ETH",
+          "to": "0x2222222222222222222222222222222222222222",
+          "value": "0.001"
+        },
+        "walletId": "a3f1c0de9b7e4d2a8f6c1e0b3d5a7c9e"
+      }
+    },
+    {
+      "expected": "OK",
+      "name": "happy_transaction_gate",
+      "request": {
+        "account": {
+          "address": "0x1111111111111111111111111111111111111111",
+          "index": 0,
+          "path": "m/44'/60'/0'/0/0"
+        },
+        "chainId": 1,
+        "createdAt": 1730000000,
+        "expiresAt": 1730000300,
+        "kind": "transaction",
+        "requestId": "7f3a9c2e-3b1d-4f6a-9c2e-1a2b3c4d5e6f",
+        "sigA": "p256:E4ore8ic8rmZZbk3FynuYIJY5BRxCSfGSI1zYNx_Z3ssVhoPtzZOgLZEH90EIwzqzzBKL8vB8QWFyFnFQUrHuA",
+        "source": {
+          "name": "Phone A",
+          "type": "viewer"
+        },
+        "tx": {
+          "accessList": [],
+          "data": "0x",
+          "from": "0x1111111111111111111111111111111111111111",
+          "gas": "21000",
+          "maxFeePerGas": "30000000000",
+          "maxPriorityFeePerGas": "1000000000",
+          "nonce": 12,
+          "to": "0x2222222222222222222222222222222222222222",
+          "type": 2,
+          "value": "1000000000000000"
+        },
+        "v": 1,
+        "viewerSummary": {
+          "action": "send ETH",
+          "to": "0x2222222222222222222222222222222222222222",
+          "value": "0.001"
+        },
+        "walletId": "a3f1c0de9b7e4d2a8f6c1e0b3d5a7c9e"
+      }
+    }
+  ],
+  "defaults": {
+    "chainWhitelist": [
+      1,
+      8453
+    ],
+    "clockSkew": 30,
+    "derivedAddress": "0x1111111111111111111111111111111111111111",
+    "maxValidity": 300,
+    "now": 1730000100,
+    "walletKnown": true
+  },
+  "description": "Request validation gate vectors. Each case carries a full request object; optional params override defaults; repeat=2 runs the gate twice (first must pass, second must return expected); postSummaryCheck runs check_viewer_summary after the gate passes."
+}
