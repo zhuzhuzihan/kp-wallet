@@ -1,0 +1,302 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.local/kp-wallet/envelope-v1.json",
+  "title": "KP Wallet Seed Envelope v1",
+  "description": "Seed 密文信封格式；与 docs/signer-implementation.md 第 4 节一致。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["v", "walletId", "mode", "kdf", "factors", "aead", "meta"],
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "walletId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$"
+    },
+    "mode": {
+      "enum": ["tee+pin", "yubikey+pin", "tee+yubikey+pin"]
+    },
+    "kdf": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["argon2id", "hkdf"],
+      "properties": {
+        "argon2id": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["m", "t", "p", "salt"],
+          "properties": {
+            "m": {
+              "type": "integer",
+              "minimum": 8192
+            },
+            "t": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "p": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "salt": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "hkdf": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["salt", "info"],
+          "properties": {
+            "salt": {
+              "type": "string",
+              "minLength": 1
+            },
+            "info": {
+              "enum": [
+                "kp-wallet/kek/a/v1",
+                "kp-wallet/kek/b/v1",
+                "kp-wallet/kek/ab/v1"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "factors": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tee": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["keyAlias", "securityLevel"],
+          "properties": {
+            "keyAlias": {
+              "type": "string",
+              "minLength": 1
+            },
+            "securityLevel": {
+              "enum": ["strongbox", "tee", "secure-enclave"]
+            },
+            "wrappedKtee": {
+              "type": ["string", "null"]
+            }
+          }
+        },
+        "yubikey": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["method", "transport", "requiresTouch"],
+          "properties": {
+            "method": {
+              "enum": ["fido2-hmac-secret", "piv-rsa2048-oaep"]
+            },
+            "credentialId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "salt": {
+              "type": "string",
+              "minLength": 1
+            },
+            "transport": {
+              "enum": ["nfc", "usb"]
+            },
+            "requiresTouch": {
+              "const": true
+            },
+            "slot": {
+              "enum": ["9d"]
+            },
+            "shardCiphertext": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "method": {
+                    "const": "fido2-hmac-secret"
+                  }
+                },
+                "required": ["method"]
+              },
+              "then": {
+                "required": ["credentialId", "salt"]
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "method": {
+                    "const": "piv-rsa2048-oaep"
+                  }
+                },
+                "required": ["method"]
+              },
+              "then": {
+                "required": ["shardCiphertext", "slot"]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "aead": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["alg", "nonce", "ciphertext"],
+      "properties": {
+        "alg": {
+          "enum": ["aes-256-gcm", "xchacha20poly1305"]
+        },
+        "nonce": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ciphertext": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tag": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "alg": {
+                "const": "aes-256-gcm"
+              }
+            },
+            "required": ["alg"]
+          },
+          "then": {
+            "required": ["tag"]
+          }
+        }
+      ]
+    },
+    "meta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["address", "path", "createdAt"],
+      "properties": {
+        "address": {
+          "type": "string",
+          "pattern": "^0x[0-9a-fA-F]{40}$"
+        },
+        "path": {
+          "type": "string",
+          "pattern": "^m(/[0-9]+'?)+$"
+        },
+        "createdAt": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "label": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "tee+pin"
+          }
+        },
+        "required": ["mode"]
+      },
+      "then": {
+        "properties": {
+          "kdf": {
+            "properties": {
+              "hkdf": {
+                "properties": {
+                  "info": {
+                    "const": "kp-wallet/kek/a/v1"
+                  }
+                }
+              }
+            }
+          },
+          "factors": {
+            "required": ["tee"],
+            "not": {
+              "required": ["yubikey"]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "yubikey+pin"
+          }
+        },
+        "required": ["mode"]
+      },
+      "then": {
+        "properties": {
+          "kdf": {
+            "properties": {
+              "hkdf": {
+                "properties": {
+                  "info": {
+                    "const": "kp-wallet/kek/b/v1"
+                  }
+                }
+              }
+            }
+          },
+          "factors": {
+            "required": ["yubikey"],
+            "not": {
+              "required": ["tee"]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "tee+yubikey+pin"
+          }
+        },
+        "required": ["mode"]
+      },
+      "then": {
+        "properties": {
+          "kdf": {
+            "properties": {
+              "hkdf": {
+                "properties": {
+                  "info": {
+                    "const": "kp-wallet/kek/ab/v1"
+                  }
+                }
+              }
+            }
+          },
+          "factors": {
+            "required": ["tee", "yubikey"]
+          }
+        }
+      }
+    }
+  ]
+}

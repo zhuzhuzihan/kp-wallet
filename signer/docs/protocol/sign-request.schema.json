@@ -1,0 +1,177 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.local/kp-wallet/sign-request-v1.json",
+  "title": "KP Wallet Sign Request v1",
+  "description": "Signed request from Phone A (viewer) to Phone B (signer). Wire format is deterministic CBOR; this schema is the JSON form for documentation and validation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "v",
+    "requestId",
+    "walletId",
+    "account",
+    "chainId",
+    "createdAt",
+    "expiresAt",
+    "kind",
+    "source",
+    "sigA"
+  ],
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "requestId": {
+      "type": "string",
+      "minLength": 16
+    },
+    "walletId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$"
+    },
+    "account": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["index", "path", "address"],
+      "properties": {
+        "index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "path": {
+          "type": "string",
+          "pattern": "^m(/[0-9]+'?)+$"
+        },
+        "address": {
+          "type": "string",
+          "pattern": "^0x[0-9a-fA-F]{40}$"
+        }
+      }
+    },
+    "chainId": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "createdAt": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "expiresAt": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "kind": {
+      "enum": ["transaction", "typedData", "message"]
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "enum": ["viewer", "dapp", "system"]
+        },
+        "name": {
+          "type": "string"
+        },
+        "origin": {
+          "type": "string"
+        },
+        "method": {
+          "type": "string"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "dapp"
+              }
+            },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["origin", "method"]
+          }
+        }
+      ]
+    },
+    "tx": {
+      "type": ["object", "null"]
+    },
+    "typedData": {
+      "type": ["object", "null"]
+    },
+    "message": {
+      "type": ["string", "null"]
+    },
+    "messageFormat": {
+      "enum": ["utf8", "hex"]
+    },
+    "viewerSummary": {
+      "type": ["object", "null"]
+    },
+    "sigA": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Phone A identity signature over deterministic CBOR of the request without sigA. Example prefix: p256:base64..."
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "transaction"
+          }
+        },
+        "required": ["kind"]
+      },
+      "then": {
+        "required": ["tx"],
+        "properties": {
+          "tx": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "typedData"
+          }
+        },
+        "required": ["kind"]
+      },
+      "then": {
+        "required": ["typedData"],
+        "properties": {
+          "typedData": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "message"
+          }
+        },
+        "required": ["kind"]
+      },
+      "then": {
+        "required": ["message"],
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  ]
+}

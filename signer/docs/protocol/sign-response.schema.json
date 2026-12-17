@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.local/kp-wallet/sign-response-v1.json",
+  "title": "KP Wallet Sign Response v1",
+  "description": "Response from Phone B (signer) to Phone A. Signed responses and signed rejections share one envelope.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["v", "requestId", "status", "sigB"],
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "requestId": {
+      "type": "string",
+      "minLength": 16
+    },
+    "status": {
+      "enum": ["signed", "rejected"]
+    },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "signerAddress"],
+      "properties": {
+        "kind": {
+          "enum": ["transaction", "typedData", "message"]
+        },
+        "signerAddress": {
+          "type": "string",
+          "pattern": "^0x[0-9a-fA-F]{40}$"
+        },
+        "signedTx": {
+          "type": "string",
+          "minLength": 1
+        },
+        "txHash": {
+          "type": "string",
+          "minLength": 1
+        },
+        "signature": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "transaction"
+              }
+            },
+            "required": ["kind"]
+          },
+          "then": {
+            "required": ["signedTx", "txHash"]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "typedData"
+              }
+            },
+            "required": ["kind"]
+          },
+          "then": {
+            "required": ["signature"]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "message"
+              }
+            },
+            "required": ["kind"]
+          },
+          "then": {
+            "required": ["signature"]
+          }
+        }
+      ]
+    },
+    "reasonCode": {
+      "enum": [
+        "USER_REJECTED",
+        "REQUEST_EXPIRED",
+        "REQUEST_REPLAY",
+        "REQUEST_INVALID",
+        "UNSUPPORTED_CHAIN",
+        "UNSUPPORTED_TX_TYPE",
+        "UNSUPPORTED_METHOD",
+        "WALLET_UNKNOWN",
+        "ACCOUNT_MISMATCH",
+        "SUMMARY_MISMATCH",
+        "PAYLOAD_INVALID",
+        "AUTH_FAILED",
+        "HARDWARE_UNAVAILABLE",
+        "AEAD_FAILED",
+        "BLIND_SIGN_DISABLED",
+        "POLICY_REJECTED",
+        "INTERNAL_ERROR"
+      ]
+    },
+    "reason": {
+      "type": "string"
+    },
+    "yubikeyAttestation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "digest", "signature"],
+      "properties": {
+        "type": {
+          "const": "piv-9c-p256"
+        },
+        "digest": {
+          "type": "string"
+        },
+        "signature": {
+          "type": "string"
+        }
+      }
+    },
+    "sigB": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Phone B identity signature over deterministic CBOR of the response without sigB."
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "signed"
+          }
+        },
+        "required": ["status"]
+      },
+      "then": {
+        "required": ["result"]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "rejected"
+          }
+        },
+        "required": ["status"]
+      },
+      "then": {
+        "required": ["reasonCode"]
+      }
+    }
+  ]
+}
