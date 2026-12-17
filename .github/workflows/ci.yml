@@ -181,6 +181,11 @@ jobs:
     # name: android. No secrets, read-only token, JDK 17 / SDK 35 / NDK r27.
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    env:
+      # Preinstalled on GitHub-hosted ubuntu-latest; sdkmanager is located
+      # dynamically because cmdline-tools directory names vary by image.
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
     steps:
       - uses: actions/checkout@v4
         with:
@@ -189,11 +194,13 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - uses: android-actions/setup-android@v3
       - name: Accept Android SDK licenses and install platform/build-tools/NDK
         run: |
-          yes | sdkmanager --licenses >/dev/null 2>&1 || true
-          sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "ndk;27.0.12077973"
+          SDKMGR="$(command -v sdkmanager || find "$ANDROID_HOME" -path '*/bin/sdkmanager' -type f | head -1)"
+          test -n "$SDKMGR" || { echo "sdkmanager not found under $ANDROID_HOME"; ls -la "$ANDROID_HOME"; exit 1; }
+          echo "using sdkmanager: $SDKMGR"
+          yes | "$SDKMGR" --licenses >/dev/null 2>&1 || true
+          "$SDKMGR" --install "platforms;android-35" "build-tools;35.0.0" "ndk;27.0.12077973"
       - name: Install Rust toolchain and Android targets
         run: |
           rustup toolchain install stable --profile minimal --component rustfmt --component clippy
