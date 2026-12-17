@@ -1,0 +1,22 @@
+[package]
+name = "wallet-jni"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+license.workspace = true
+publish = false
+description = "JNI bridge for the KP Wallet Android signer (native core only; no network, no UI)."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+jni = "0.21"
+cesu8 = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+wallet-core = { path = "../wallet-core" }
+wallet-chain = { path = "../wallet-chain" }
+hex = "0.4"
+getrandom = "0.2"
+zeroize = { version = "1", features = ["derive", "alloc"] }

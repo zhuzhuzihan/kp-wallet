@@ -3,7 +3,7 @@
 - 项目：`wallet`（主 App + 签名端）
 - 版本：0.1
 - 日期：2026-12-17
-- 状态：Phase 0 · Increment 1 已合并；Increment 2 已实现（PR #9），等待人工核验
+- 状态：Phase 0 · Increment 1/2 已合并；Android 签名端 A1 原型 APK 已实现，等待人工核验
 - 总索引：[README.md](README.md)
 
 ---

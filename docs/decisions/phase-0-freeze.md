@@ -122,3 +122,21 @@
 - **NB-1**：`bip39` 启用 `zeroize` feature；`seed_from_mnemonic` 将 `to_seed` 的 `[u8;64]` 临时值显式 `zeroize` 后移入 `Zeroizing`。
 - **NB-2**：`hmac_sha512` 返回 `Zeroizing<[u8;64]>`；BIP32 的 `IL` 与 hardened 派生数据使用 `Zeroizing`，drop 清零。
 - 复核报告其余非阻断项（curve point 校验、路径错误码、accessList 边界、fuzz 基线、更多向量）记录为下一增量/加固阶段处理。
+
+---
+
+# Phase 0 · Android 签名端 Increment A1 决议
+
+## D19. Android 原型边界与 Keystore 因子
+
+- 交付 `signer/android`（Kotlin/Compose，包名 `com.kpwallet.signer`，minSdk 28，target/compileSdk 35，Kotlin 2.0.21，AGP 8.7.3，Gradle 8.10.2，JDK 17）+ `crates/wallet-jni`（JNI 桥）。
+- Manifest 不声明任何权限（尤其无 `INTERNET`），`allowBackup=false`、`fullBackupContent=false`、`usesCleartextTraffic=false`，仅 launcher Activity 导出；`FLAG_SECURE`、`setHideOverlayWindows(true)`（API 31+）、`setRecentsScreenshotEnabled(false)`（API 33+）；无 WebView、无遥测、无远程配置。
+- 信封格式沿用 `wallet-core` v1；`wallet-jni::sealWallet` 以 `Mode::TeePin`、Argon2id(m=131072,t=3,p=1)、`Aes256Gcm`、`keyAlias="kp-wallet-tee-v1"`、随机 `walletId`/`salt_pin`/`salt_kek` 生成。加密明文为 BIP39 derived 64-byte seed（`SeedPayload{seed=64B, passphrase=None}`，passphrase 已在派生时折叠），不存明文助记词/seed 于 Kotlin 层。
+- Keystore 因子：AES-256-GCM 非导出密钥（`setIsStrongBoxBacked(true)` 当且仅当设备声明 `android.hardware.strongbox_keystore` 且实际可用，否则 TEE）；随机 32 字节 `k_tee` 用该密钥包装，`wrappedKtee = base64(iv12 || ciphertext || tag16)` 存入信封 `factors.tee.wrappedKtee`；解锁时 Keystore 解包得到 `k_tee`，JNI 调用后立即 `fill(0)`。设置 `setUnlockedDeviceRequired(true)`。
+- **原型限制（明确披露，不宣称完整 Mode A）**：本增量未启用 `setUserAuthenticationRequired(true)` / `setUserAuthenticationParameters(0, AUTH_DEVICE_CREDENTIAL)` + `BiometricPrompt CryptoObject` 逐次认证，未做 Key Attestation 校验；UI、诊断页与 README 必须标注「原型」边界。下一增量接入 DEVICE_CREDENTIAL + attestation + StrongBox 实测。
+- 助记词 24 词只在创建时显示一次，默认遮蔽、需按住/切换显示；3 个随机位置词确认后才进入 PIN 设置；不复制、不分享、不写日志。
+- 支付 PIN ≥8 位，自绘数字键盘（不走系统输入法）；PIN 仅进入 Rust Argon2id。失败退避由 UI 层控制；错误 PIN 表现为 `AEAD_FAILED`。
+- 信封存放在 `context.noBackupFilesDir/kp-wallet-envelope.json`，写入采用临时文件 + `fd.sync()` + rename；删除钱包同时删除信封与 Keystore alias（`deleteEntry`）。
+- JNI 返回固定错误码：`INVALID_ENVELOPE` / `AEAD_FAILED` / `ACCOUNT_MISMATCH` / `INVALID_PIN` / `BAD_INPUT` / `INTERNAL_ERROR`；不返回 seed/私钥；unlock 返回地址/路径/索引。
+- CI 新增 `android` job（必需检查）：安装 JDK17、Android SDK 35、build-tools 35、NDK 27.0.12077973，交叉编译 `wallet-jni`（arm64-v8a/armeabi-v7a/x86_64），Gradle assembleDebug，上传 artifact `kp-wallet-signer-debug-apk`（可安装 APK，保留 14 天）。
+- 下一增量义务：二维码扫描（CameraX/ML Kit）+ 独立请求解析审核 + 签名 + 结果回传；DEVICE_CREDENTIAL + attestation；YubiKey Mode B/NFC；BLE/Local Transport；恢复/迁移。

@@ -11,4 +11,5 @@
 | 增量 | 文档 | 状态 |
 |---|---|---|
 | Phase 0 · Increment 1（信封核心 / CBOR / 协议 / CI） | [phase-0-increment-1.md](phase-0-increment-1.md) | 已合并（`26d89e5`） |
-| Phase 0 · Increment 2（BIP39/BIP32 / 地址 / RLP / EIP-155/1559） | [phase-0-increment-2.md](phase-0-increment-2.md) | 待人工核验 |
+| Phase 0 · Increment 2（BIP39/BIP32 / 地址 / RLP / EIP-155/1559） | [phase-0-increment-2.md](phase-0-increment-2.md) | 已合并（`7e81ecd`） |
+| Phase 0 · Android 签名端 A1（Compose 原型 + JNI + Keystore 信封） | [phase-0-android-signer-1.md](phase-0-android-signer-1.md) | 待人工核验 |
