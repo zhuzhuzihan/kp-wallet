@@ -1,7 +1,7 @@
 //! 24-word BIP39 mnemonic generation, validation, and seed derivation.
 
 use bip39::{Language, Mnemonic};
-use zeroize::Zeroizing;
+use zeroize::{Zeroize, Zeroizing};
 
 use crate::ChainError;
 
@@ -75,9 +75,27 @@ pub fn validate_mnemonic(phrase: &str) -> Result<(), ChainError> {
 /// wallet's 24-word policy is enforced separately by [`validate_mnemonic`];
 /// this function also supports standard 12-word vectors such as Hardhat's.
 pub fn mnemonic_to_seed(phrase: &str, passphrase: &str) -> Result<Zeroizing<[u8; 64]>, ChainError> {
+    validate_mnemonic(phrase)?;
     let mnemonic = parse_bip39(phrase)?;
-    let seed = mnemonic.to_seed(passphrase);
-    Ok(Zeroizing::new(seed))
+    Ok(seed_from_mnemonic(&mnemonic, passphrase))
+}
+
+/// BIP39-standard seed helper for test vectors only (accepts 12/15/18/21/24
+/// words with a valid checksum, e.g. Hardhat's 12-word mnemonic). Production
+/// wallet paths MUST use [`mnemonic_to_seed`] or [`mnemonic_to_seed_24`].
+pub fn mnemonic_to_seed_for_vectors(
+    phrase: &str,
+    passphrase: &str,
+) -> Result<Zeroizing<[u8; 64]>, ChainError> {
+    let mnemonic = parse_bip39(phrase)?;
+    Ok(seed_from_mnemonic(&mnemonic, passphrase))
+}
+
+fn seed_from_mnemonic(mnemonic: &Mnemonic, passphrase: &str) -> Zeroizing<[u8; 64]> {
+    let mut seed = mnemonic.to_seed(passphrase);
+    let zeroizing = Zeroizing::new(seed);
+    seed.zeroize();
+    zeroizing
 }
 
 /// Like [`mnemonic_to_seed`], but requires a 24-word wallet mnemonic.
@@ -85,7 +103,6 @@ pub fn mnemonic_to_seed_24(
     phrase: &str,
     passphrase: &str,
 ) -> Result<Zeroizing<[u8; 64]>, ChainError> {
-    validate_mnemonic(phrase)?;
     mnemonic_to_seed(phrase, passphrase)
 }
 
@@ -126,7 +143,7 @@ mod tests {
     #[test]
     fn hardhat_twelve_word_seed_is_accepted_for_vectors_but_not_wallet_validation() {
         let phrase = "test test test test test test test test test test test junk";
-        let seed = mnemonic_to_seed(phrase, "").unwrap();
+        let seed = mnemonic_to_seed_for_vectors(phrase, "").unwrap();
         // BIP39 seed for Hardhat mnemonic, passphrase "".
         assert_eq!(
             hex::encode(&seed[..]),
@@ -153,8 +170,13 @@ mod tests {
         let twelve = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
         assert_eq!(validate_mnemonic(twelve), Err(ChainError::InvalidMnemonic));
         assert!(mnemonic_to_seed_24(twelve, "").is_err());
-        // ...but is a valid BIP39 phrase for the general seed helper.
-        assert!(mnemonic_to_seed(twelve, "").is_ok());
+        // ...and is rejected by the strict wallet seed helper; only the
+        // explicitly named vector helper accepts 12-word phrases.
+        assert_eq!(
+            mnemonic_to_seed(twelve, "").unwrap_err(),
+            ChainError::InvalidMnemonic
+        );
+        assert!(mnemonic_to_seed_for_vectors(twelve, "").is_ok());
 
         // Unknown word.
         let unknown = ABANDON_24.replacen(" art", " zzzz", 1);

@@ -7,7 +7,7 @@ use k256::elliptic_curve::sec1::ToSec1Point;
 use k256::elliptic_curve::PrimeField;
 use k256::{FieldBytes, Scalar, SecretKey};
 use sha2::Sha512;
-use zeroize::{Zeroize, ZeroizeOnDrop};
+use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 use crate::address::{address_from_compressed, to_eip55_checksum};
 use crate::ChainError;
@@ -41,11 +41,11 @@ pub struct DerivedAccount {
     pub address_eip55: String,
 }
 
-fn hmac_sha512(key: &[u8], data: &[u8]) -> [u8; 64] {
+fn hmac_sha512(key: &[u8], data: &[u8]) -> Zeroizing<[u8; 64]> {
     let mut mac = HmacSha512::new_from_slice(key).expect("HMAC accepts any key length");
     mac.update(data);
     let tag = mac.finalize().into_bytes();
-    let mut out = [0u8; 64];
+    let mut out = Zeroizing::new([0u8; 64]);
     out.copy_from_slice(&tag);
     out
 }
@@ -86,14 +86,14 @@ impl ExtendedPrivateKey {
             return Err(ChainError::InvalidSeed);
         }
         let i = hmac_sha512(b"Bitcoin seed", seed);
-        let mut il = [0u8; 32];
+        let mut il = Zeroizing::new([0u8; 32]);
         il.copy_from_slice(&i[..32]);
         let mut chain_code = [0u8; 32];
         chain_code.copy_from_slice(&i[32..]);
         // Master secret: IL must be a valid non-zero scalar below n.
-        SecretKey::from_slice(&il).map_err(|_| ChainError::InvalidSeed)?;
+        SecretKey::from_slice(&il[..]).map_err(|_| ChainError::InvalidSeed)?;
         Ok(Self {
-            secret: il,
+            secret: *il,
             chain_code,
             depth: 0,
         })
@@ -107,7 +107,7 @@ impl ExtendedPrivateKey {
         if self.depth == u8::MAX {
             return Err(ChainError::InvalidChildKey);
         }
-        let mut data = Vec::with_capacity(37);
+        let mut data = Zeroizing::new(Vec::with_capacity(37));
         if hardened {
             data.push(0x00);
             data.extend_from_slice(&self.secret);
@@ -118,7 +118,7 @@ impl ExtendedPrivateKey {
             data.extend_from_slice(&ser32(index));
         }
         let i = hmac_sha512(&self.chain_code, &data);
-        let mut il = [0u8; 32];
+        let mut il = Zeroizing::new([0u8; 32]);
         il.copy_from_slice(&i[..32]);
         let mut child_chain_code = [0u8; 32];
         child_chain_code.copy_from_slice(&i[32..]);
@@ -287,7 +287,7 @@ mod tests {
     fn hardhat_mnemonic_address_vector() {
         let phrase = "test test test test test test test test test test test junk";
         // Hardhat's default mnemonic is a valid 12-word BIP39 phrase.
-        let seed = crate::mnemonic::mnemonic_to_seed(phrase, "").unwrap();
+        let seed = crate::mnemonic::mnemonic_to_seed_for_vectors(phrase, "").unwrap();
         let account = derive_eth_account(&seed[..], 0).unwrap();
         assert_eq!(account.index, 0);
         assert_eq!(account.path, "m/44'/60'/0'/0/0");

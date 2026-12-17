@@ -113,3 +113,12 @@
 ## D17. 下一增量义务
 
 - EIP-712 typed data 哈希与签名；交易解码 / ERC-20 / viewerSummary 实对照；签名端 signer 必须使用 `mnemonic_to_seed_24` 与 `derive_eth_account` 并强制绑定 `account.index`↔`path`↔`address`；Phone A 必须调用 `validate_response_for_request` + `verify_sig_b` + 恢复签名地址核对。
+
+## D18. Increment 2 复核后修订
+
+针对 `docs/reviews/phase-0-increment-2.md` 的 Medium 项：
+
+- **NB-3**：`mnemonic_to_seed` / `mnemonic_to_seed_24` 现在都强制 24 词校验和；12/15/18/21 词仅通过显式命名的 `mnemonic_to_seed_for_vectors`（仅测试向量）可用，bip32 Hardhat 向量测试改用该 helper。
+- **NB-1**：`bip39` 启用 `zeroize` feature；`seed_from_mnemonic` 将 `to_seed` 的 `[u8;64]` 临时值显式 `zeroize` 后移入 `Zeroizing`。
+- **NB-2**：`hmac_sha512` 返回 `Zeroizing<[u8;64]>`；BIP32 的 `IL` 与 hardened 派生数据使用 `Zeroizing`，drop 清零。
+- 复核报告其余非阻断项（curve point 校验、路径错误码、accessList 边界、fuzz 基线、更多向量）记录为下一增量/加固阶段处理。
