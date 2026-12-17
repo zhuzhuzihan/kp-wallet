@@ -240,3 +240,53 @@ cargo fmt --all -- --check                                             -> exit 0
 
 - 本次为只读代码复核；审查者仅新建/写入 `docs/reviews/phase-0-increment-1.md`，未修改任何代码、测试、CI、`Cargo.lock` 或其它文档，未 commit/push。
 - 审查基线以 `61dbc5d`（含 `p256 0.14` 修订）为准；`3803abc` 的 RUSTSEC-2026-0387 阻断项已确认在 `61dbc5d` 解除。
+
+---
+
+## 7. 增量复核 Addendum — commit `525397c`（2026-12-18）
+
+- 复核范围：仅 `git diff 61dbc5d 525397c` 的变更文件（wallet-cbor、wallet-protocol、三个 Cargo.toml、D8/D11、验证文档、新增测试）；只读，未修改代码/测试/CI，未 commit/push。
+- 复核提交：`525397c`（`fix(protocol,cbor): address review NB-1/NB-2/NB-3/NB-4/NB-5`）；`p256 0.14.0 / ecdsa 0.17.1 / elliptic-curve 0.14.3 / crypto-bigint 0.7.12` 仍为受审版本。
+- **增量结论：APPROVE WITH COMMENTS** — NB-1～NB-5 的代码修复均正确，未发现新增代码缺陷；残留 1 处文档不一致（验证清单第 55 行仍写旧排序规则）与 2 处低风险 API 注意事项（见 D-1、D-2）。
+- 原报告 NB-6～NB-13（硬件 attestation 实校验、derived_address 可选、Argon2 上限、信封 fsync/权限、encode 零化、Action SHA 固定、JSON null 宽松、replay 占用语义）不在本次 delta 范围，状态不变（仍为非阻断）。
+
+### 7.1 NB-1～NB-5 修复验证
+
+| 项 | 修复位置（`525397c`） | 复核证据 | 状态 |
+|---|---|---|---|
+| NB-1 响应 128 KiB 上限 | `crates/wallet-cbor/src/lib.rs:13`（`MAX_ITEM_BYTES = 131_072`）；边界测试 `lib.rs:773,793`；`crates/wallet-protocol/src/tests.rs:1363` | 独立探针：构造 `signedTx` 长度 n=130,872 的 `SignResponse`，`to_cbor().len() == 131072`，`from_cbor` 往返字节一致；n+1 → `Cbor("encoded item exceeds 131072 bytes")` 拒绝。请求 70,000 字节 message → `TooLarge { max: 65536, actual: 70301 }`；约 64 KiB 请求正常编码（64,299 B）。`response_supports_128kib_wire_limit` 覆盖 80 KiB 往返与 >128 KiB 拒绝。 | ✅ 已修复 |
+| NB-2 RFC 8949 §4.2.1 字节序 | `crates/wallet-cbor/src/lib.rs:66-69`（`a.cmp(b)`）；混合 key 向量 `lib.rs:438-444`；D8/D11 更新 | 探针：`{false:1, 24:2}` → `a2 1818 02 f4 01`（旧 length-first `a2 f4 01 1818 02` 被 decode 拒绝）；text-key map 顺序与旧向量一致（AAD/协议 KAT 101 项全过）。 | ✅ 代码已修复；⚠️ 验证文档残留旧文案（D-1） |
+| NB-3 预分配放大 | `crates/wallet-cbor/src/lib.rs:330,343`（`with_capacity(count.min(256))`） | 探针：33 层 `0x99` 数组头（各声明 65000 项）+ null 填至 65,536 B → 仍以 `nesting depth exceeds limit of 32` 失败，`VmPeak` 增量 **0 kB**（修复前 +64,016 kB）。大数组仍按 `count` 完整解析，仅容量按需增长。 | ✅ 已修复 |
+| NB-4 MSRV | `Cargo.toml:11`、`crates/wallet-cbor/Cargo.toml:5`、`crates/wallet-protocol/Cargo.toml:5` 均为 `rust-version = "1.87"`（wallet-core 继承 workspace） | 与 `p256 0.14.0`（1.85）及 `ecdsa 0.17.1 / elliptic-curve 0.14.3 / crypto-bigint 0.7.12`（1.87）一致。`rust-toolchain.toml` 仍为 `stable` 浮动（NB-11 未关闭，非本次宣称范围）。 | ✅ 已修复 |
+| NB-5 response↔request 绑定 | `crates/wallet-protocol/src/validate.rs:530-562`；导出 `lib.rs:52`；测试 `tests.rs:1314,1363` | 函数顺序：`validate_response_shape` → `response.request_id == request.request_id` → signed 时 `result.kind == request.kind` → `derived_address` 为 Some 时 `signerAddress` 等于派生地址。测试覆盖错误 requestId（signed/rejected）、错误 kind、错误派生地址，并单独 `verify_sig_b`。 | ✅ 已修复；⚠️ 见 D-2 |
+
+### 7.2 残留 / 新发现（均非阻断）
+
+#### D-1（Low，文档）验证清单仍写 length-first 排序
+
+- 位置：`docs/verification/phase-0-increment-1.md:55`
+- 证据：仍为“map key 按「编码长度→字节序」排序”，与 `docs/decisions/phase-0-freeze.md:52`（D8，已改为 RFC 8949 §4.2.1 字节序）、D11、`wallet-cbor` 实现及新增混合 key 向量矛盾。
+- 影响：人工核验清单会把正确的 bytewise 实现误判为不符；无运行时影响。
+- 修复：改为“map key 按 RFC 8949 §4.2.1 确定性编码字节序排序（text-key 场景与 length-first 等价）”。
+
+#### D-2（Low，API 注意）`validate_response_for_request` 的 `derived_address: Option` 传 `None` 时跳过 `signerAddress` 绑定
+
+- 位置：`crates/wallet-protocol/src/validate.rs:530-562`（函数文档已注明 “when `derived_address` is supplied”）
+- 证据：独立探针：请求 `account.address=0x1111…`，响应 `signerAddress=0x2222…`，`derived_address=None` 时返回 `Ok`，`Some(derived)` 时返回 `Err(Invalid("signerAddress does not match the account address"))`。函数不调用 `verify_sig_b`（文档明确要求调用方另验）。
+- 影响：Phone A 若传 `None` 会失去 signerAddress 绑定；但 `requestId` 与 `kind` 仍被校验。不构成当前增量缺陷（当前无 Phone A 实现）。
+- 修复：Phone A 调用约定必须传 `Some(derived)`；可考虑在 `None` 时回退比较 `request.account.address`（该字段受 sigA 覆盖且下一增量将绑定派生地址），或提供无 `Option` 的生产入口；补 `None` 分支测试。
+
+#### D-3（Info，测试覆盖）128 KiB 超限路径与 `derived=None` 分支未显式覆盖
+
+- 位置：`crates/wallet-protocol/src/tests.rs:1393-1416`
+- 证据：>128 KiB 用例使用单个约 140 KB `signedTx` 字符串，命中 `wallet-cbor` 的单字符串/单项 128 KiB 上限（`Cbor` 错误），未覆盖“总长 >128 KiB 但单项 ≤128 KiB”时由 `encode_struct` 的总长检查返回 `TooLarge` 的路径；`derived_address=None` 分支无测试。两条路径均已由本次探针/代码检查确认行为正确（>128 KiB 拒绝；None 跳过 signer 绑定）。
+- 修复（可选）：补一条总长 128 KiB+1 的多字段响应 `TooLarge` 用例与 `None` 行为用例。
+
+### 7.3 增量测试与 CI 证据
+
+- 独立运行（`/tmp` 上 `525397c` 干净快照，隔离 `CARGO_TARGET_DIR`）：
+  - `cargo test --workspace --all-targets`：**101 passed / 0 failed**（wallet-cbor 23；wallet-core 44 + 3；wallet-protocol 25 + 6），与 `docs/verification/phase-0-increment-1.md:28` 的基线一致。
+  - `cargo clippy --workspace --all-targets --all-features -- -D warnings`：exit 0。
+  - `cargo fmt --all -- --check`：exit 0。
+- PR #2 CI（运行 `50100986348`，`525397c`）：`fmt / clippy / test / schema / lockfile / supply-chain` 全部 **pass**，`sbom` PR 阶段 skip（符合设计）。`3803abc` 的 RUSTSEC-2026-0387 与 `61dbc5d` 的修复结论保持有效。
+- 未新增验证范围：硬件（TEE/Secure Enclave/YubiKey）、BIP32/交易解码/EIP-712/viewerSummary 实对照、QR/BLE/NFC、移动端实机构建、形式化常数时间分析仍与 §5 相同未验证；本次未对 diff 之外的代码重新做全量审查。

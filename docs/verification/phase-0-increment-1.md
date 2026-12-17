@@ -52,7 +52,7 @@
 
 ## 5. 协议核验（wallet-protocol + wallet-cbor）
 
-- [ ] 确定性 CBOR：最短整数/长度、map key 按「编码长度→字节序」排序、拒绝重复 key/不定长/标签/浮点/尾随/非最短
+- [ ] 确定性 CBOR：最短整数/长度、map key 按 RFC 8949 §4.2.1 确定性编码的字节序排序、拒绝重复 key/不定长/标签/浮点/尾随/非最短
 - [ ] 请求上限 64 KiB、响应上限 128 KiB（单项上限 128 KiB，80 KiB `signedTx` 往返有测试）；未知字段拒绝
 - [ ] `sigA` 预哈希签名决策已记录：签名对象为 `SHA-256("kp-wallet/request/v1" || CBOR(req\\sigA))` 的 32 字节摘要，ECDSA P-256 直接签摘要（不二次哈希）
 - [ ] `sigB` 域分离字符串为 `kp-wallet/response/v1`；签名格式 `p256:<base64url-no-pad>`，64 字节 `r||s`，low-S 强制

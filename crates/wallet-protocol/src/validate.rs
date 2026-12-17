@@ -526,7 +526,8 @@ pub fn validate_response_shape(response: &SignResponse) -> Result<(), ProtocolEr
 /// * response shape (version, status-dependent fields, attestation shape);
 /// * `response.requestId == request.requestId`;
 /// * for `signed` responses, `result.kind == request.kind`;
-/// * when `derived_address` is supplied, `result.signerAddress` equals it.
+/// * `result.signerAddress` equals `derived_address` when supplied, otherwise
+///   equals `request.account.address` (the address the request was bound to).
 pub fn validate_response_for_request(
     request: &SignRequest,
     response: &SignResponse,
@@ -548,14 +549,17 @@ pub fn validate_response_for_request(
                 "response kind does not match request kind",
             ));
         }
-        if let Some(derived) = derived_address {
-            let signer = parse_address(&result.signer_address)
-                .ok_or_else(|| invalid_response("bad signerAddress"))?;
-            if signer != derived {
-                return Err(invalid_response(
-                    "signerAddress does not match the account address",
-                ));
-            }
+        let expected = match derived_address {
+            Some(derived) => Some(derived),
+            None => parse_address(&request.account.address),
+        };
+        let expected = expected.ok_or_else(|| invalid_response("bad request account address"))?;
+        let signer = parse_address(&result.signer_address)
+            .ok_or_else(|| invalid_response("bad signerAddress"))?;
+        if signer != expected {
+            return Err(invalid_response(
+                "signerAddress does not match the account address",
+            ));
         }
     }
     Ok(())

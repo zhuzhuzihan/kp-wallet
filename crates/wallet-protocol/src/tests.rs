@@ -1346,6 +1346,13 @@ fn response_binding_to_request() {
     other_derived[0] ^= 0x01;
     assert!(validate_response_for_request(&request, &response, Some(other_derived)).is_err());
 
+    // With no derived address the binding falls back to request.account.address.
+    validate_response_for_request(&request, &response, None).unwrap();
+    let mut bad_signer = response.clone();
+    bad_signer.result.as_mut().unwrap().signer_address =
+        "0x3333333333333333333333333333333333333333".to_string();
+    assert!(validate_response_for_request(&request, &bad_signer, None).is_err());
+
     let rejected = build_rejected_response(
         &request.request_id,
         ReasonCode::UserRejected,
