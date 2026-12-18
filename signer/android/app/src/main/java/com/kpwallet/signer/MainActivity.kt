@@ -68,11 +68,18 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        // Re-sync locked state after a background stop; in-flight IO results
+        // were invalidated while stopped.
+        appState.onForeground()
+    }
+
     override fun onStop() {
         super.onStop()
         if (!isChangingConfigurations) {
-            // Backgrounding locks the wallet and wipes transient onboarding
-            // material from memory.
+            // Backgrounding always locks the wallet and wipes transient
+            // onboarding material, even while an IO operation is in flight.
             appState.onBackground()
         }
     }

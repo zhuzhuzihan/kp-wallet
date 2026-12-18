@@ -74,6 +74,11 @@ Explicitly out of scope for this increment (see `signer/docs/signer-implementati
 
 ### Known implementation limitations
 
+- **JNI panic handling uses `panic = "unwind"`.** The Android native build uses
+  Cargo profile `android-release` (`inherits = "release"`, `panic = "unwind"`),
+  so the `catch_unwind` guards in `crates/wallet-jni` turn an unexpected panic
+  into `{"ok":false,"error":"INTERNAL_ERROR"}` instead of aborting the process.
+  The generic Rust `release` profile remains `panic = "abort"` for non-JNI use.
 - **PIN and mnemonic are Kotlin `String`s at the JNI boundary.** The Rust JNI
   contract takes `jstring` for `pin` and `mnemonic`, so those immutable copies
   cannot be reliably zeroized; the app drops references and clears its own

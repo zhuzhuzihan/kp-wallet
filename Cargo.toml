@@ -20,5 +20,11 @@ codegen-units = 1
 panic = "abort"
 strip = "symbols"
 
+# Android JNI needs unwinding so `catch_unwind` can convert an unexpected panic
+# into an error JSON at the JNI boundary instead of aborting the app process.
+[profile.android-release]
+inherits = "release"
+panic = "unwind"
+
 [profile.test]
 opt-level = 1

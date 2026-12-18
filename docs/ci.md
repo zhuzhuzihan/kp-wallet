@@ -343,7 +343,7 @@ Dependabot 提交的 PR 与普通 PR 一样必须通过全部门禁和人工评�
 
 - 触发：PR / push main / workflow_dispatch；必需检查名 `android`。
 - 工具链：JDK 17（temurin）、Android SDK `platforms;android-35`、`build-tools;35.0.0`、`ndk;27.0.12077973`、Rust stable + 三个 Android target、`cargo-ndk`、Gradle 8.10.2。
-- 原生库：`cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 -o signer/android/app/src/main/jniLibs build --release -p wallet-jni`（不把 `.so` 提交进 git）。
+- 原生库：`cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 -o signer/android/app/src/main/jniLibs build --profile android-release -p wallet-jni`（`android-release` 继承 release 但 `panic = "unwind"`，JNI `catch_unwind` 生效）（不把 `.so` 提交进 git）。
 - APK：`gradle -p signer/android assembleDebug --no-daemon`；产物 `signer/android/app/build/outputs/apk/debug/app-debug.apk`（debug 签名，仅供原型测试）。
 - 下载与安装：
 

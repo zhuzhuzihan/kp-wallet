@@ -147,6 +147,9 @@ class WalletAppState(app: Application) : AndroidViewModel(app) {
     var inputEpoch by mutableStateOf(0)
         private set
 
+    /** True between Activity.onStop (non-rotation) and the next onStart. */
+    private var backgrounded: Boolean = false
+
     var diagnostics by mutableStateOf<DiagnosticsData?>(null)
         private set
     var diagnosticsLoading by mutableStateOf(false)
@@ -164,6 +167,7 @@ class WalletAppState(app: Application) : AndroidViewModel(app) {
     // ---------------------------------------------------------------- helpers
 
     private fun runIo(label: String, block: () -> Any?, onDone: (Result<Any?>) -> Unit) {
+        val epoch = inputEpoch
         busy = true
         busyLabel = label
         ioExecutor.execute {
@@ -175,8 +179,36 @@ class WalletAppState(app: Application) : AndroidViewModel(app) {
             mainHandler.post {
                 busy = false
                 busyLabel = ""
+                if (epoch != inputEpoch) {
+                    // A lock or background reset happened while this work ran.
+                    // Never deliver a stale success into an unlocked UI: discard
+                    // the result and only re-sync locked state from disk when the
+                    // app is in the foreground (or will be, on next onStart).
+                    // Failed unlock attempts still count toward PIN backoff so
+                    // backgrounding mid-Argon2id cannot reset the failure counter.
+                    if (label.startsWith("解锁信封")) {
+                        val t = result.exceptionOrNull()
+                        if (t != null && failCode(t) == "AEAD_FAILED") {
+                            recordAeadFailure(showMessage = false)
+                        }
+                    }
+                    if (!backgrounded) resyncLockedStateFromDisk()
+                    return@post
+                }
                 onDone(result)
             }
+        }
+    }
+
+    /** Re-enter the locked flow (or onboarding) without delivering stale IO results. */
+    private fun resyncLockedStateFromDisk() {
+        if (screen == Screen.Boot) return
+        if (VaultStore.exists(app)) {
+            loadExistingOrOnboarding(clearMessage = true)
+        } else if (screen == Screen.Home || screen == Screen.Diagnostics ||
+            screen == Screen.Settings || screen == Screen.Unlock
+        ) {
+            loadExistingOrOnboarding(clearMessage = true)
         }
     }
 
@@ -269,21 +301,43 @@ class WalletAppState(app: Application) : AndroidViewModel(app) {
 
     /**
      * Called from Activity.onStop when the configuration is not changing.
-     * Unlocked state is dropped and the wallet returns to the PIN screen;
-     * in-progress onboarding material is wiped and setup returns to the start.
-     * A background sealing operation (busy) is allowed to finish and persist.
+     * Stops are never skipped while IO is in flight: unlocked state and
+     * onboarding material are always dropped, [inputEpoch] invalidates every
+     * pending [runIo] result, and the next foreground must pass through the
+     * PIN screen (or onboarding) even if a background sealing/unlock finished.
      */
     fun onBackground() {
-        if (busy) return
+        backgrounded = true
+        if (screen == Screen.Boot) return
         inputEpoch += 1
         when (screen) {
-            Screen.Home, Screen.Diagnostics, Screen.Settings -> {
-                if (addressEip55.isNotEmpty()) lock()
+            Screen.Home, Screen.Diagnostics, Screen.Settings, Screen.Unlock -> {
+                lock()
             }
-            Screen.CreateMnemonic, Screen.ConfirmBackup, Screen.PinSetup, Screen.RestoreInput -> {
+            Screen.Onboarding, Screen.CreateMnemonic, Screen.ConfirmBackup,
+            Screen.PinSetup, Screen.RestoreInput -> {
                 clearMnemonic()
                 pendingRestore = false
                 message = null
+                loadExistingOrOnboarding(clearMessage = true)
+            }
+            else -> {
+                clearMnemonic()
+                pendingRestore = false
+            }
+        }
+    }
+
+    /** Called from Activity.onStart. Re-syncs locked state after a background stop. */
+    fun onForeground() {
+        if (!backgrounded) return
+        backgrounded = false
+        if (screen == Screen.Boot || busy) return
+        when (screen) {
+            Screen.Onboarding, Screen.Unlock,
+            Screen.CreateMnemonic, Screen.ConfirmBackup, Screen.PinSetup, Screen.RestoreInput -> {
+                clearMnemonic()
+                pendingRestore = false
                 loadExistingOrOnboarding(clearMessage = true)
             }
             else -> Unit
@@ -598,23 +652,7 @@ class WalletAppState(app: Application) : AndroidViewModel(app) {
             }.onFailure { t ->
                 val code = failCode(t)
                 when (code) {
-                    "AEAD_FAILED" -> {
-                        failedUnlocks += 1
-                        if (failedUnlocks >= 3) {
-                            val shift = (failedUnlocks - 3).coerceIn(0, 4)
-                            val delayMs = (30_000L * (1L shl shift)).coerceAtMost(300_000L)
-                            backoffUntil = System.currentTimeMillis() + delayMs
-                            message = UiMessage(
-                                "支付 PIN 错误或信封认证失败（AEAD_FAILED）。已连续失败 $failedUnlocks 次，需等待 ${delayMs / 1000} 秒后重试。",
-                                MessageKind.Error
-                            )
-                        } else {
-                            message = UiMessage(
-                                "支付 PIN 错误或信封认证失败（AEAD_FAILED）。再失败 ${3 - failedUnlocks} 次将进入退避等待。",
-                                MessageKind.Error
-                            )
-                        }
-                    }
+                    "AEAD_FAILED" -> recordAeadFailure(showMessage = true)
                     "KEY_UNAVAILABLE" -> message = UiMessage(
                         "Keystore 密钥不可用（KEY_UNAVAILABLE）：可能已卸载重装或密钥已失效。旧信封无法解密，只能使用助记词恢复（恢复会写入新信封并替换旧信封）。",
                         MessageKind.Error
@@ -645,6 +683,27 @@ class WalletAppState(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Count an AEAD_FAILED unlock attempt and apply the escalating PIN backoff. */
+    private fun recordAeadFailure(showMessage: Boolean) {
+        failedUnlocks += 1
+        if (failedUnlocks >= 3) {
+            val shift = (failedUnlocks - 3).coerceIn(0, 4)
+            val delayMs = (30_000L * (1L shl shift)).coerceAtMost(300_000L)
+            backoffUntil = System.currentTimeMillis() + delayMs
+            if (showMessage) {
+                message = UiMessage(
+                    "支付 PIN 错误或信封认证失败（AEAD_FAILED）。已连续失败 $failedUnlocks 次，需等待 ${delayMs / 1000} 秒后重试。",
+                    MessageKind.Error
+                )
+            }
+        } else if (showMessage) {
+            message = UiMessage(
+                "支付 PIN 错误或信封认证失败（AEAD_FAILED）。再失败 ${3 - failedUnlocks} 次将进入退避等待。",
+                MessageKind.Error
+            )
+        }
+    }
+
     // ------------------------------------------------------------------- lock
 
     fun lock() {
@@ -657,8 +716,8 @@ class WalletAppState(app: Application) : AndroidViewModel(app) {
         addressEip55 = ""
         path = ""
         backupConfirmedThisSession = false
-        failedUnlocks = 0
-        backoffUntil = 0L
+        // failedUnlocks / backoffUntil intentionally survive manual lock and
+        // backgrounding so leaving the screen cannot reset PIN backoff.
         message = null
         screen = Screen.Unlock
     }
