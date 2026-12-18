@@ -1,12 +1,12 @@
 # Phase 0 · Android 签名端 Increment A1 — 独立安全复核（PR #11）
 
 - 复核对象：`feat/phase0-android-signer` → `main`，PR #11
-- 复核提交：`c62e87947631a32d277505cadb2763df1f632b44`（`gh pr view 11` / `git log`）
+- 复核提交：`c62e87947631a32d277505cadb2763df1f632b44`（初始审阅）；最终复核提交：`98d31515cd7ffefc4420f80e13ac97dfb295dd3a`（PR #11 HEAD，见 §8）
 - 复核人：security-reviewer-3（独立复核，只读；仅写入本报告，未修改代码、测试、CI 或其它文档；未 commit/push）
 - 复核日期：2026-12-18
-- 结论：**APPROVE WITH COMMENTS（工作树修复后；待提交并重跑 CI 后生效）**；被审 commit `c62e879` 本身为 **BLOCK（B-1）**，工作树已含修复（尚未提交）。
+- 结论：**APPROVE WITH COMMENTS（最终提交 `98d3151`，无阻断发现）**；历史：`c62e879` 初始审阅为 **BLOCK（B-1）**；工作树 delta 与 `98d3151` 已修复 B-1 / NB-1 / NB-10，新 CI 与新 APK 已验证（§8）。
 
-> **复核 delta（2026-12-18，工作树未提交）**：lead 在工作树修复了 B-1 与 NB-1（`WalletAppState.kt` / `MainActivity.kt` / `Cargo.toml` / `.github/workflows/ci.yml` / `docs/ci.md` / `signer/android/README.md`）。复核确认：
+> **复核 delta（2026-12-18，工作树未提交；最终结论以 §8 为准）**：lead 在工作树修复了 B-1 与 NB-1（`WalletAppState.kt` / `MainActivity.kt` / `Cargo.toml` / `.github/workflows/ci.yml` / `docs/ci.md` / `signer/android/README.md`）。复核确认：
 > - **B-1 已解决（代码审阅 + 逻辑推演）**：`onBackground()` 不再因 `busy` 直接返回；`runIo` 捕获 `inputEpoch` 并在 epoch 变化时丢弃陈旧结果；`MainActivity.onStart()` 调用 `onForeground()` 重新同步锁屏态；`lock()` 不再清零 `failedUnlocks`/`backoffUntil`。
 > - **NB-1 已解决（待新 APK 验证）**：新增 `[profile.android-release]`（继承 release，`panic = "unwind"`），CI `cargo ndk` 改用 `--profile android-release`；`cargo check --profile android-release -p wallet-jni` 本地通过。
 > - **遗留**：新增 NB-10（后台取消解锁时未累计失败次数，可绕过退避计数，非阻断）；NB-2/3/4/5/6/7/8/9 仍开放；当前 CI APK `50186618061` 来自修复前的 `c62e879`，尚未包含本 delta，需提交后重跑 `android` job 并抽检新 APK（确认 `android-release`/unwind，旧 APK 仍含 `panic_abort`）。
@@ -310,3 +310,67 @@ Java_com_kpwallet_signer_core_NativeCore_validateMnemonic
   2. 下载新 APK 抽检：manifest 零权限/仅 MainActivity/三 ABI/6 个 JNI 符号/签名/对齐，并确认 `libwallet_jni.so` 不再含 `panic_abort`（unwind 生效）；
   3. 真机验证 `onStop`（含 busy 期间切后台）与 `onStart` 回到锁屏；补 NB-10（stale 失败计数）测试；
   4. 其余非阻断项（NB-2..NB-9）建议合并前或下一增量处理（优先 NB-2、NB-3、NB-5、NB-10）。若不愿在工作树中补 NB-10，至少在其提交说明/后续 backlog 中明确记录该退避计数缺口。
+
+---
+
+## 8. 最终 Addendum — commit `98d3151`（PR #11 HEAD）与 CI run `50190602943`
+
+### 8.1 结论
+
+- **最终裁决（`98d3151`）：APPROVE WITH COMMENTS（无阻断发现）**。
+- 已解决：**B-1**（后台锁屏/清理被 `busy` 跳过）、**NB-1**（release panic=abort 使 JNI `catch_unwind` 失效）、**NB-10**（stale 解锁失败未计数）。
+- 仍开放（非阻断）：NB-2（进程死亡重置退避）、NB-3（`k_tee` hex String）、NB-4（恢复助记词走系统 IME）、NB-5（未校验安全锁屏）、NB-6（删除结果未校验）、NB-7（信封读取无上限/主线程 IO）、NB-8（API<31 等级推断）、NB-9（CI action/依赖固定强度）。以上不影响本增量合并，但建议按原报告建议在合并前/下一增量处理。
+- 本 addendum 仅更新报告；按指示未 commit/push（报告改动为未提交工作区修改）。
+
+### 8.2 `98d3151` 代码 delta 复核
+
+`git diff c62e879..98d3151`：7 files, +419/-30；包括 `Cargo.toml`（`[profile.android-release]` inherit release + `panic="unwind"`）、`.github/workflows/ci.yml`（`cargo ndk ... --profile android-release`）、`docs/ci.md`、`signer/android/README.md`、`MainActivity.kt`（`onStart()` → `onForeground()`）、`WalletAppState.kt`、本报告（作为初始版本被提交）。
+
+- **B-1 修复**：`WalletAppState.kt:301-321` 的 `onBackground()` 不再 `if (busy) return`；`backgrounded=true`，总是 `inputEpoch += 1`，`Home/Diagnostics/Settings/Unlock` 调 `lock()`，onboarding 状态清空后 `loadExistingOrOnboarding()`。`WalletAppState.kt:169-201` `runIo()` 捕获 `epoch = inputEpoch`；完成时若 `epoch != inputEpoch` 则丢弃结果，不调用 `onDone`，前台时 `resyncLockedStateFromDisk()`。`MainActivity.kt:71-76` `onStart()` 调 `appState.onForeground()`（`WalletAppState.kt:324-337`）。`lock()`（`WalletAppState.kt:709-723`）保留 `failedUnlocks`/`backoffUntil`。推演与工作树复核一致：解锁/创建/恢复/诊断/删除在 busy 期间切后台，返回前台为 `Unlock`/`Onboarding`，不会把 stale 成功写成 `Home`/`addressEip55`；`setupWalletWithPin` 的 `writeAtomic` 在 `onDone` 内，stale 时不写信封。
+- **NB-10 修复**：`WalletAppState.kt:182-196` 在 stale 分支中，对 `label.startsWith("解锁信封")` 且 `result.exceptionOrNull()` 为 `NativeFail("AEAD_FAILED")` 的结果调用 `recordAeadFailure(showMessage = false)`；`recordAeadFailure`（`WalletAppState.kt:686-705`）统一由 `onFailure`（`showMessage=true`）与 stale 分支（`showMessage=false`）使用，递增 `failedUnlocks` 并设置 `backoffUntil`（≥3 次时 30/60/120/240/300s）。因此错误 PIN 的解锁在 Argon2id 期间被切后台丢弃后仍计入退避。成功结果仍被丢弃，不进入前台。**NB-10 关闭**。（备注：用 label 字符串前缀识别解锁任务是可维护性弱点，当前 label 固定为“解锁信封（Argon2id 计算中）”；未来改 label 时需同步，非安全问题。）
+
+### 8.3 新 CI（`50190602943`，HEAD `98d3151`）
+
+- `gh run view 50190602943 --json status,conclusion,headSha,jobs`：`status=completed`，`conclusion=success`，`headSha=98d31515cd7ffefc4420f80e13ac97dfb295dd3a`。
+- jobs：`android` success（job `154786649248`）；`test` success；`clippy` success；`fmt` success；`schema` success；`supply-chain` success；`lockfile` success；`sbom` skipped（条件）。
+- `gh pr checks 11`：`android` pass（4m7s）、`clippy` pass、`fmt` pass、`lockfile` pass、`schema` pass、`supply-chain` pass、`test` pass；`sbom` skipping。
+- 本地独立 Rust 门禁（工作树修复后复测）：`cargo test --workspace --all-targets` 142 passed / 0 failed；`cargo check --profile android-release -p wallet-jni` 退出码 0；此前 `clippy`/`fmt`/`cargo-deny` 全通过，`98d3151` 未改动 Rust 源（仅新增 profile）。
+
+### 8.4 新 APK artifact（run `50190602943`）
+
+下载：
+
+```bash
+gh run download 50190602943 -n kp-wallet-signer-debug-apk -D /tmp/kp-review-apk2
+```
+
+- 产物：`/tmp/kp-review-apk2/app-debug.apk`
+- 大小：25,634,210 bytes；SHA-256：`acef3411ab9b3ec5463797b357529197660b6282f5b3fce4d00bd70de53f4c19`
+- `aapt2 dump badging`：`package=com.kpwallet.signer`，`versionCode=1`，`versionName=0.1.0-prototype`，`minSdkVersion=28`，`targetSdkVersion=35`，`application-debuggable`，`native-code: arm64-v8a armeabi-v7a x86_64`，`launchable-activity: com.kpwallet.signer.MainActivity`；无 `uses-permission`。
+- `aapt2 dump permissions`：仅 `package: com.kpwallet.signer`，**0 权限**。
+- `aapt2 dump xmltree --file AndroidManifest.xml`：
+  - `debuggable=true`、`allowBackup=false`、`fullBackupContent=false`、`usesCleartextTraffic=false`、`extractNativeLibs=false`
+  - 唯一组件为 `com.kpwallet.signer.MainActivity`（`exported=true`，仅 MAIN/LAUNCHER）；无 `uses-permission`/`permission`/`service`/`receiver`/`provider`/`activity-alias`。
+- 原生库（Stored）：`arm64-v8a/libwallet_jni.so` 1,008,056 B；`armeabi-v7a/libwallet_jni.so` 772,936 B；`x86_64/libwallet_jni.so` 1,168,624 B；每 ABI 另有 `libandroidx.graphics.path.so`。
+- JNI 导出：三个 ABI 均恰好 6 个，符号名与 `NativeCore.kt` 完全一致：`deriveAccount` / `generateMnemonic` / `sealWallet` / `selfTest` / `unlockWallet` / `validateMnemonic`。
+- ELF：`NEEDED` 仅 `libc.so`、`libdl.so`；`GNU_STACK` 为 `RW`（非可执行栈）；stripped。
+- **panic 运行时验证（NB-1）**：
+  - 旧 APK（`50186618061`，c62e879）：`strings lib/arm64-v8a/libwallet_jni.so` 含 `/rustc/.../library/panic_abort/src/lib.rs`；`grep -c panic_abort` = 1；不含 `Rust panics must be rethrown`。
+  - 新 APK（`50190602943`，98d3151）：三个 ABI 的 `strings` 中 `panic_abort` 路径计数均为 **0**；含 `fatal runtime error: Rust panics must be rethrown, aborting`（unwind 运行时字符串），不含 `panic_abort` crate 路径。确认 `libwallet_jni.so` 由 `android-release`（`panic="unwind"`）构建，`catch_unwind` 在发布产物中生效。
+  - 说明：新库仍包含 std 的通用文本 `aborting due to panic at` / `thread panicked while processing panic. aborting`（std 双重 panic/abort 兜底路径），不能据此判断 panic strategy；判定依据为缺少 `panic_abort` crate 路径且存在 unwind 的 `Rust panics must be rethrown`。
+- dex 中确认修复已打包：`classes*.dex` 字符串含 `onForeground`、`recordAeadFailure`、`resyncLockedStateFromDisk`。
+- 签名/对齐：`apksigner verify --verbose --print-certs` Verifies，v2 scheme true（v1/v3/v3.1/v4 false），唯一 signer `C=US, O=Android, CN=Android Debug`，cert SHA-256 `7d1d3b6d3f0935c7527e84fce38a07ffcae47876d66bb1007e771b7e100b4e66`（新 CI runner 的 debug keystore，与上次 artifact 的 debug 证书不同属预期，非发布证书；仅原型 artifact）；`zipalign -c 4` 退出码 0。
+- 未发现新 APK 引入权限/组件/ABI 回退；与旧 APK 相比 size +85,272 B，libwallet_jni.so 增大（unwind 运行时/异常表），符合 `panic=unwind` 预期。
+
+### 8.5 最终未验证项（增量）
+
+除 §5 所列未验证项仍全部有效外，新增/更新：
+
+- 真机 `onStop()` 在 Argon2id 解锁/创建期间切后台、`onStart()` 回到 `Unlock` 的运行时行为（仅代码审阅 + 构造推演，未真机执行）；
+- 真机 stale `AEAD_FAILED` 累计退避、连续 3 次后 30s 计时跳转（未真机执行）；
+- `98d3151` 的 APK 未做真机安装/启动/截屏/Keystore/StrongBox 测试；仍为 debug 构建；
+- 新 APK 的 debug 证书与旧 artifact 不同，不适用于任何生产/真实资产场景（README/D19 已明确原型边界）。
+
+### 8.6 最终裁决
+
+**APPROVE WITH COMMENTS（`98d3151`）**。B-1、NB-1、NB-10 已关闭；无阻断发现。合并前仅需保持：新 CI（已绿）与真机验收清单（`docs/verification/phase-0-android-signer-1.md`）由人工完成；非阻断项 NB-2..NB-9 按计划在合并前或下一增量处理。
