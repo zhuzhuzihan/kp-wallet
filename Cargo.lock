@@ -992,7 +992,7 @@ name = "wallet-chain"
 version = "0.1.0"
 dependencies = [
  "bip39",
- "getrandom 0.2.17",
+ "getrandom 0.4.4",
  "hex",
  "hmac 0.12.1",
  "k256",
@@ -1009,7 +1009,7 @@ dependencies = [
  "argon2",
  "base64",
  "chacha20poly1305",
- "getrandom 0.2.17",
+ "getrandom 0.4.4",
  "hex",
  "hkdf",
  "serde",
@@ -1025,7 +1025,7 @@ name = "wallet-jni"
 version = "0.1.0"
 dependencies = [
  "cesu8",
- "getrandom 0.2.17",
+ "getrandom 0.4.4",
  "hex",
  "jni",
  "serde",

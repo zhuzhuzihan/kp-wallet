@@ -9,7 +9,7 @@ description = "KP Wallet EVM chain core: BIP39/BIP32 derivation, addresses, RLP,
 
 [dependencies]
 bip39 = { version = "2", features = ["std", "zeroize"] }
-getrandom = "0.2"
+getrandom = "0.4"
 hmac = "0.12"
 sha2 = "0.10"
 sha3 = "0.10"
