@@ -1,0 +1,21 @@
+# Local machine configuration (Android SDK path); never commit.
+local.properties
+
+# Gradle caches and build outputs.
+.gradle/
+build/
+app/build/
+.kotlin/
+captures/
+*.iml
+.idea/
+
+# Native libraries are produced by CI from crates/wallet-jni and copied into
+# app/src/main/jniLibs/<abi>/ at build time. Source of truth is Rust, not a
+# checked-in binary.
+app/src/main/jniLibs/**/*.so
+
+# Signing material for release builds must never be committed.
+*.jks
+*.keystore
+keystore.properties

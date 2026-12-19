@@ -58,6 +58,7 @@ Phone A（在线）                         Phone B（离线）
 - 版本：0.1（设计基线）
 - 日期：2026-12-18
 - Phase 0 · Increment 1（`wallet-cbor` / `wallet-core` / `wallet-protocol` / CI）已合并（`26d89e5`），main CI 全绿含 SBOM
-- Phase 0 · Increment 2（`wallet-chain`：BIP39/BIP32 + EVM 地址 + RLP + EIP-155/1559）已提交 PR #9，等待人工核验
-- 人工核验清单：[docs/verification/phase-0-increment-2.md](docs/verification/phase-0-increment-2.md)
-- 下一步：合并 Increment 2 后启动 Increment 3（EIP-712 + 交易解码/ERC-20 + index/path/address 强制绑定）
+- Phase 0 · Increment 2（`wallet-chain`：BIP39/BIP32 + EVM 地址 + RLP + EIP-155/1559）已合并（`7e81ecd`）
+- Android 签名端 A1（`signer/android` Compose 原型 + `crates/wallet-jni` Rust JNI + Keystore 信封 APK）已实现，等待人工核验
+- 人工核验清单：[docs/verification/phase-0-android-signer-1.md](docs/verification/phase-0-android-signer-1.md)；APK artifact：`kp-wallet-signer-debug-apk`
+- 下一步：Android A2（二维码扫描 + 请求审核 + 签名 + DEVICE_CREDENTIAL/attestation）与 EIP-712/交易解码增量

@@ -41,9 +41,10 @@
 | `schema` | PR / push main / dispatch | Python 3.12 + `jsonschema==4.23.0`，运行 `scripts/ci/validate_schemas.py` | 10 min | 是 |
 | `supply-chain` | PR / push main / dispatch | `cargo-deny check advisories bans licenses sources`（`EmbarkStudios/cargo-deny-action@v2`，镜像内置 cargo-deny 0.22.2） | 20 min | 是 |
 | `lockfile` | PR / push main / dispatch | `cargo generate-lockfile`（已提交时加 `--locked`），上传 `cargo-lock` artifact，校验 `Cargo.lock` 已提交且与 `Cargo.toml` 解析一致 | 10 min | 是 |
+| `android` | PR / push main / dispatch | JDK 17 + Android SDK 35/NDK r27；`cargo ndk` 交叉编译 `wallet-jni`（arm64-v8a / armeabi-v7a / x86_64）；Gradle `assembleDebug`；上传 `kp-wallet-signer-debug-apk` | 40 min | 是 |
 | `sbom` | 仅 `push` 到 `main` 或 `workflow_dispatch` | `cargo-cyclonedx 0.5.10` 生成 CycloneDX 1.5 JSON，上传 `sbom-cyclonedx` artifact | 30 min | 否（PR 不运行） |
 
-**必需检查（分支保护 / Ruleset 中配置）**：`fmt`、`clippy`、`test`、`schema`、`supply-chain`、`lockfile`。
+**必需检查（分支保护 / Ruleset 中配置）**：`fmt`、`clippy`、`test`、`schema`、`supply-chain`、`lockfile`、`android`。
 
 `sbom` 在 PR 上不会运行，**不要**把它设为 PR 必需检查（否则 PR 会永久等待一个不存在的检查）。
 
@@ -334,3 +335,32 @@ Dependabot 提交的 PR 与普通 PR 一样必须通过全部门禁和人工评�
 7. **SBOM 为 per-crate 输出**：当前上传 3 份 JSON（每个 crate 一份），不是单一合并 BOM；发布前可按需用 CycloneDX CLI 合并。
 8. **`workflow_dispatch` 需先合并到 main**：`ci.yml` 进入默认分支后才能用 `gh workflow run ci.yml --ref main` 手动触发。
 9. **许可证失败处理**：若新增依赖不在 allowlist（如 BSL-1.0、OpenSSL、GPL 系），`supply-chain` 会失败；优先替换依赖，确需使用时经安全 / 法务评审后加 per-crate exception 并更新本文档。
+
+
+---
+
+## 9. Android 签名端 APK 构建与下载（`android` job）
+
+- 触发：PR / push main / workflow_dispatch；必需检查名 `android`。
+- 工具链：JDK 17（temurin）、Android SDK `platforms;android-35`、`build-tools;35.0.0`、`ndk;27.0.12077973`、Rust stable + 三个 Android target、`cargo-ndk`、Gradle 8.10.2。
+- 原生库：`cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 -o signer/android/app/src/main/jniLibs build --profile android-release -p wallet-jni`（`android-release` 继承 release 但 `panic = "unwind"`，JNI `catch_unwind` 生效）（不把 `.so` 提交进 git）。
+- APK：`gradle -p signer/android assembleDebug --no-daemon`；产物 `signer/android/app/build/outputs/apk/debug/app-debug.apk`（debug 签名，仅供原型测试）。
+- 下载与安装：
+
+```bash
+# 查看 PR 的运行
+gh pr checks <PR_NUMBER>
+gh run list --workflow=ci.yml --branch feat/phase0-android-signer --limit 5
+
+# 下载 APK artifact（保留 14 天）
+gh run download <RUN_ID> -n kp-wallet-signer-debug-apk -D /tmp/kp-apk
+ls -lh /tmp/kp-apk/*.apk
+
+# 真机安装（需开启 USB 调试）
+adb install -r /tmp/kp-apk/app-debug.apk
+
+# 模拟器（x86_64）安装
+adb install -r /tmp/kp-apk/app-debug.apk
+```
+
+- 核验清单：`docs/verification/phase-0-android-signer-1.md`；原型边界见 `signer/android/README.md` 与 `docs/decisions/phase-0-freeze.md` D19。

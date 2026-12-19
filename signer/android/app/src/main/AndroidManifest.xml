@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Security baseline:
+  - NO runtime permissions at all (no INTERNET, camera, NFC, storage).
+  - allowBackup=false, fullBackupContent=false, usesCleartextTraffic=false.
+  - Only the launcher MainActivity is exported; no WebView, no analytics SDK.
+  Library manifests are trimmed explicitly below so these hold in the merged
+  manifest, not only in this source file.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!--
+      androidx.core contributes a signature-level permission and a matching
+      <uses-permission> for DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION. Remove
+      both so the installed app requests zero permissions.
+    -->
+    <permission
+        android:name="com.kpwallet.signer.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+        tools:node="remove" />
+    <uses-permission
+        android:name="com.kpwallet.signer.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+        tools:node="remove" />
+
+    <application
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:usesCleartextTraffic="false"
+        android:icon="@drawable/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.KpWallet"
+        android:enableOnBackInvokedCallback="true">
+
+        <!--
+          Remove library-contributed components that would otherwise be
+          exported (androidx.profileinstaller) or run startup initializers
+          (androidx.startup: emoji2 / profileinstaller / process-lifecycle).
+          None of them is used by this app.
+        -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            tools:node="remove" />
+        <receiver
+            android:name="androidx.profileinstaller.ProfileInstallReceiver"
+            tools:node="remove" />
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.KpWallet">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+
+</manifest>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="kp_bg">#0B0E11</color>
+    <color name="kp_surface">#111518</color>
+    <color name="kp_accent">#5B9CFF</color>
+</resources>
