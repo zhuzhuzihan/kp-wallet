@@ -9,7 +9,7 @@ description = "KP Wallet protocol v1: deterministic CBOR request/response/watch-
 
 [dependencies]
 wallet-cbor = { path = "../wallet-cbor" }
-base64 = "0.22"
+base64 = "0.23"
 hex = "0.4"
 p256 = { version = "0.14", features = ["ecdsa"] }
 serde = { version = "1", features = ["derive"] }
